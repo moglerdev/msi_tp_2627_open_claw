@@ -2,8 +2,9 @@
 # container (gh-runner) can reach GitHub. Without it the container has no internet
 # after every reboot of the host, and the runner shows up as offline.
 #
-# Install on the GPU host (once):
-#   sudo cp lxd-docker-forward.service /etc/systemd/system/
+# Install on the GPU host, not in the container (once):
+#   sudo curl -fsSL -o /etc/systemd/system/lxd-docker-forward.service \
+#     https://raw.githubusercontent.com/moglerdev/msi_tp_2627_open_claw/main/infra/github-runner/lxd-docker-forward.service
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now lxd-docker-forward.service
 #

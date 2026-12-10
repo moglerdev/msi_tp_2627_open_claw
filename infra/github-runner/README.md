@@ -52,13 +52,15 @@ sudo lxd init --minimal
 ```
 
 Docker blocks forwarded traffic, which cuts the container off from the internet. Install
-the unit [`lxd-docker-forward.service`](lxd-docker-forward.service) from this folder; it
-lets the LXD bridge through and survives reboots:
+the unit [`lxd-docker-forward.service`](lxd-docker-forward.service) **on the host** (not in
+the container); it lets the LXD bridge through and survives reboots:
 
 ```bash
-sudo cp lxd-docker-forward.service /etc/systemd/system/
+sudo curl -fsSL -o /etc/systemd/system/lxd-docker-forward.service \
+  https://raw.githubusercontent.com/moglerdev/msi_tp_2627_open_claw/main/infra/github-runner/lxd-docker-forward.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now lxd-docker-forward.service
+sudo iptables -S DOCKER-USER     # should list the two lxdbr0 rules
 ```
 
 If `ufw` is active (`sudo ufw status`), also run
