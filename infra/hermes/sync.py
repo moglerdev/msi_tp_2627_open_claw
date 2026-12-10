@@ -5,7 +5,8 @@ Runs ON THE HERMES HOST with the system python3 (stdlib only); `sync.sh` sends i
 there over SSH. Never run it against a home directory you don't own.
 
   sync.py diff  <stage> [profile …]   show what `apply` would change (secrets masked)
-  sync.py apply <stage> [profile …]   write the rendered files, keep a .bak of each
+  sync.py apply <stage> [profile …]   write the rendered files (the gateway reloads them
+                                      at once), keep a .bak of each
   sync.py pull  [profile …]           write a tar of repo templates to stdout
 
 The repo holds templates with ${VAR} placeholders. Two kinds of variables:

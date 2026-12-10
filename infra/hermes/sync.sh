@@ -2,7 +2,7 @@
 # Sync the Hermes profiles in infra/hermes/profiles/ with the Hermes host.
 #
 #   infra/hermes/sync.sh diff  [profile …]   what would change on the host (default)
-#   infra/hermes/sync.sh apply [profile …]   write it, keeping a .bak of every file
+#   infra/hermes/sync.sh apply [profile …]   write it (live within seconds), keep a .bak
 #   infra/hermes/sync.sh pull  [profile …]   copy the host's current files into the repo
 #
 # Needs HERMES_HOST and HERMES_USER (from the environment or the repo's .env).
@@ -30,7 +30,7 @@ case "$cmd" in
       ssh "$target" "rm -rf $stage && mkdir -p $stage && tar -xf - -C $stage"
     ssh "$target" "python3 - $cmd $stage $profiles" < "$here/sync.py"
     if [[ "$cmd" == apply ]]; then
-      echo "Hermes reads its config at start: restart the gateway (tell the team first)."
+      echo "The gateway re-reads changed profiles by itself; .bak files are in <profile>/backups/config/."
     fi
     ;;
   pull)

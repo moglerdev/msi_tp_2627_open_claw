@@ -49,22 +49,33 @@ access to the host. Ask the team before changing a running bot.
 ```bash
 infra/hermes/sync.sh diff            # what would change on the host (writes nothing*)
 infra/hermes/sync.sh diff gauss      # only one profile
-infra/hermes/sync.sh apply gauss     # write it; every old file is kept as <file>.bak.<time>
+infra/hermes/sync.sh apply gauss     # write it; live within seconds, old file kept as a .bak
 infra/hermes/sync.sh pull            # host -> repo, after someone changed a file on the host
 ```
 
 \* `diff` and `apply` copy the templates to `~/.cache/hermes-repo-sync` on the host first.
 
 Secrets are masked in the diff; hosts and IDs are not, so don't paste the output into
-issues or PRs. Hermes reads its config at start: after `apply`, restart the gateway
-(`systemctl --user restart …`), which interrupts every bot — tell the team first.
+issues or PRs.
+
+**`apply` is live at once.** The multiplexed gateway watches the `config.yaml` and `.env`
+of the profiles under `profiles/` and re-reads a changed one within seconds
+(`[MULTIPLEX] Re-scanned profile …` in `~/.hermes/logs/gateway.log`); no restart needed.
+Whether it does the same for `default` (`~/.hermes` itself) is not confirmed yet. So treat `apply` like a deploy: tell
+the team first, and run `diff` right before.
+
+Backups: `apply` writes `<file>.bak.<time>` next to each file it replaces, and Hermes moves
+it straight into that profile's `backups/config/` (e.g. `~/.hermes/backups/config/`).
+To roll back, copy it back over the file; the gateway picks that up too.
 
 Workflow: edit here → PR → review → merge → `sync.sh apply`. If you had to change something
 on the host directly, `sync.sh pull` and open a PR, so the repo stays the source of truth.
 `pull` replaces deploy values and inline keys with placeholders, but it can't know every
 name: read `git diff infra/hermes` before committing (hostnames in comments, user names).
 
-## One-time setup on the host (not done yet)
+## One-time setup on the host
+
+Done on the current host (2026-12-10). Only needed again for a new host:
 
 1. Create `~/.hermes/deploy.env` from [`deploy.env.example`](deploy.env.example)
    (`chmod 600`), with a `profiles/gauss/deploy.env` for its larger `MM_ALLOWED_USERS` and
@@ -72,5 +83,6 @@ name: read `git diff infra/hermes` before committing (hostnames in comments, use
 2. Two keys are still written inline in `config.yaml` on the host: `REQUESTY_API_KEY`
    (`gauss`) and `OPENROUTER_API_KEY` in the `alpaca_paper` MCP env of the nemotron trader.
    Add each to that profile's `.env` before the first `apply`.
-3. `sync.sh diff` should then only show those two keys turning into `${…}` and two comments
-   in `default/config.yaml` that now say `<gpu-host>`.
+3. Every key a template names as `${NAME}` must be in that profile's `.env`;
+   `sync.sh diff` lists any that are missing. When it shows only the changes you expect,
+   `apply`.

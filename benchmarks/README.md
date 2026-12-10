@@ -28,6 +28,10 @@ reads benchmarks/ci.toml   ──────► scripts/run_benchmark.py <name>
 
 **Status page:** <https://moglerdev.github.io/msi_tp_2627_open_claw/>, with the status of
 the latest run, a coloured history per benchmark and a chart for every metric. It is public.
+The `report` job only fills the `gh-pages` branch; serving it needs GitHub Pages switched on
+once (*Settings → Pages → Deploy from a branch → `gh-pages`, `/ (root)`*, or
+`gh api -X POST repos/<owner>/<repo>/pages -f 'source[branch]=gh-pages' -f 'source[path]=/'`).
+Without that the address shows GitHub's 404 page although the branch is complete.
 
 The runner on the GPU server is set up once, see
 [`infra/github-runner/README.md`](../infra/github-runner/README.md).
