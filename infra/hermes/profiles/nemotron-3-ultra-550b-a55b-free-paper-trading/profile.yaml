@@ -1,0 +1,5 @@
+description: Alpaca paper trader running nvidia/nemotron-3-ultra-550b-a55b:free
+description_auto: false
+previous_names:
+  - risk
+  - nemotron-3-ultra-550b-a55b-free

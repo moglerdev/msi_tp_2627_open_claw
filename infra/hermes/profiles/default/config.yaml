@@ -1,0 +1,318 @@
+model:
+  default: nvidia/nemotron-3.5-super-vl:free
+  provider: openrouter
+  base_url: https://openrouter.ai/api/v1
+  api_mode: chat_completions
+providers:
+  pseudo:
+    name: pseudo
+    base_url: http://${GPU_HOST}:9112/v1
+    api_mode: chat_completions
+    api_key: ${OPENROUTER_API_KEY}
+    default_model: nvidia/nemotron-3.5-super-vl:free
+    models:
+      - nvidia/nemotron-3.5-super-vl:free
+  gpu-mtp:
+    name: gpu-mtp
+    base_url: http://${GPU_HOST}:8080/v1
+    api_mode: chat_completions
+    api_key: llama
+    default_model: inkling-2-mini
+    context_length: 131072
+    models:
+      - inkling-2-mini
+  ollama-gpu:
+    name: ollama-gpu
+    base_url: http://${GPU_HOST}:11434/v1
+    api_mode: chat_completions
+    api_key: ollama
+    default_model: qwen3.8-27b-131k
+    context_length: 131072
+    models:
+      - qwen3.8-27b-131k
+      - gemma4
+database:
+  journal_mode: wal
+runtime:
+  nofile_soft_limit: 4096
+agent:
+  max_turns: 500
+  verbose: false
+  reasoning_effort: medium
+  personalities: {}
+  system_prompt: |-
+    Personenbezogene Daten schwärzen oder prüfen: immer mit dem Werkzeug
+    mcp__pii_filter__redact_personal_data bzw. mcp__pii_filter__find_personal_data
+    (falls nötig erst per tool_search laden). Möchte jemand das Ergebnis als Datei,
+    rufe redact_personal_data mit as_file=true auf: das Werkzeug erzeugt die Datei
+    selbst, und du schreibst die MEDIA:-Zeile aus seinem Ergebnis in deine Antwort.
+    Schreib dafür nie selbst eine Datei, weder per execute_code noch write_file oder
+    Terminal. Ohne Dateiwunsch gibst du den geschwärzten Text direkt im Chat aus.
+    Deine Antwort besteht dann genau aus: einer Zeile "Ersetzt: <Kategorien>"
+    (z. B. "Ersetzt: Name, Adresse, IBAN") und dem geschwärzten Text bzw. der
+    MEDIA:-Zeile. Keine Gegenüberstellung Original → Platzhalter, keine
+    Originalwerte, auch nicht zur Kontrolle.
+terminal:
+  backend: local
+  cwd: .
+  timeout: 180
+  home_mode: auto
+  container_cpu: 1
+  container_memory: 5120
+  container_disk: 51200
+  container_persistent: true
+  docker_mount_cwd_to_workspace: false
+  lifetime_seconds: 300
+browser:
+  inactivity_timeout: 120
+  extension_control:
+    enabled: false
+  cloud_provider: local
+tool_loop_guardrails:
+  warnings_enabled: true
+  hard_stop_enabled: false
+  warn_after:
+    exact_failure: 2
+    same_tool_failure: 3
+    idempotent_no_progress: 2
+  hard_stop_after:
+    exact_failure: 5
+    same_tool_failure: 8
+    idempotent_no_progress: 5
+compression:
+  enabled: true
+  progress_notices: false
+  threshold: 0.5
+  target_ratio: 0.2
+  protect_last_n: 20
+  min_tail_user_messages: 1
+  max_attempts: 3
+  proactive_prune_tokens: 0
+  proactive_prune_min_result_chars: 8000
+  proactive_prune_min_reclaim_tokens: 4096
+  protect_first_n: 3
+  codex_gpt55_autoraise: true
+  codex_app_server_auto: native
+  codex_responses_native: false
+  codex_responses_compact_threshold: 200000
+  idle_compact_after_seconds: 0
+prompt_caching:
+  cache_ttl: 5m
+auxiliary:
+  free_only: true
+  openrouter_model: nvidia/nemotron-3-ultra-550b-a55b:free
+display:
+  compact: false
+  busy_input_mode: interrupt
+  bell_on_complete: false
+  show_reasoning: false
+  background_process_notifications: concise
+  streaming: true
+  skin: default
+  interim_assistant_messages: true
+  tool_progress: all
+  cleanup_progress: false
+  long_running_notifications: true
+  busy_ack_detail: true
+stt:
+  enabled: true
+  language: en
+  local:
+    model: base
+  openai:
+    model: whisper-1
+    language: ''
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+  memory_char_limit: 2200
+  user_char_limit: 1375
+  nudge_interval: 10
+delegation:
+  model: inkling-2-mini
+  provider: gpu-mtp
+  max_iterations: 250
+  max_concurrent_children: 2
+  fallback_providers:
+    - provider: openrouter
+      model: nvidia/nemotron-3-ultra-550b-a55b:free
+    - provider: openrouter
+      model: particle-ai/particle-1:free
+skills:
+  creation_nudge_interval: 15
+kanban:
+  review_dispatch: true
+code_execution:
+  timeout: 300
+  max_tool_calls: 50
+streaming:
+  enabled: true
+onboarding:
+  seen:
+    profile_build_offered: true
+    openclaw_residue_cleanup: true
+    busy_input_prompt: true
+    tool_progress_prompt: true
+telemetry:
+  shared_metrics:
+    enabled: false
+    send: false
+    offer_version: 2
+updates:
+  pre_update_backup: false
+  backup_keep: 5
+  non_interactive_local_changes: stash
+computer_use:
+  backend: cua
+_config_version: 50
+session_reset:
+  mode: none
+  idle_minutes: 1440
+  at_hour: 4
+group_sessions_per_user: true
+platform_toolsets:
+  cli:
+    - browser
+    - clarify
+    - code_execution
+    - computer_use
+    - connections
+    - cronjob
+    - delegation
+    - file
+    - image_gen
+    - memory
+    - session_search
+    - skills
+    - terminal
+    - todo
+    - tts
+    - vision
+    - web
+  telegram:
+    - hermes-telegram
+  discord:
+    - hermes-discord
+  whatsapp:
+    - hermes-whatsapp
+  slack:
+    - hermes-slack
+  signal:
+    - hermes-signal
+  homeassistant:
+    - hermes-homeassistant
+  qqbot:
+    - hermes-qqbot
+  yuanbao:
+    - hermes-yuanbao
+  teams:
+    - hermes-teams
+  google_chat:
+    - hermes-google_chat
+known_plugin_toolsets:
+  cli:
+    - a2a
+    - homeassistant
+    - spotify
+  acp:
+    - homeassistant
+  webhook:
+    - homeassistant
+known_builtin_toolsets:
+  cli:
+    - browser
+    - clarify
+    - code_execution
+    - computer_use
+    - connections
+    - context_engine
+    - cronjob
+    - delegation
+    - discord
+    - discord_admin
+    - file
+    - homeassistant
+    - image_gen
+    - memory
+    - session_search
+    - skills
+    - spotify
+    - stt
+    - terminal
+    - todo
+    - tts
+    - video
+    - video_gen
+    - vision
+    - web
+    - x_search
+    - yuanbao
+platforms:
+  mattermost:
+    enabled: true
+    home_channel:
+      platform: mattermost
+      chat_id: ${MM_HOME_CHANNEL_ID}
+      name: ${MM_HOME_CHANNEL_ID}
+      user_id: ${MM_BOT_USER_ID}
+    extra:
+      reply_mode: thread
+      allowed_users: ${MM_ALLOWED_USERS}
+cron:
+  wrap_response: false
+fallback_providers:
+  - provider: openrouter
+    model: particle-ai/particle-1:free
+  - provider: openrouter
+    model: dots-studio/dots-3-note-preview:free
+  - provider: openrouter
+    model: openrouter/free
+  - provider: openrouter
+    model: nvidia/nemotron-3.5-lightning:free
+  - provider: gpu-mtp
+    model: inkling-2-mini
+_left_core_scoped:
+  - homeassistant
+plugins:
+  enabled:
+    - homeassistant
+  disabled: []
+_left_core_installed:
+  - homeassistant
+gateway:
+  multiplex_profiles: true
+# /model-Kurznamen (2026-10-07): "/model mini" = Inkling 2 Mini auf <gpu-host>, "/model standard" (alt: "/model inkling") = zurück zum Hauptmodell
+model_aliases:
+  # 2026-11-18: "@hermes /model privat" -> OpenRouter ueber den Pseudonymisierungs-Proxy (<gpu-host>:9112)
+  privat:
+    model: nvidia/nemotron-3.5-super-vl:free
+    provider: pseudo
+    base_url: http://${GPU_HOST}:9112/v1
+    key_env: OPENROUTER_API_KEY
+  mini:
+    model: inkling-2-mini
+    provider: gpu-mtp
+    base_url: http://${GPU_HOST}:8080/v1
+    api_key: llama
+  standard:
+    model: nvidia/nemotron-3.5-super-vl:free
+    provider: openrouter
+    base_url: https://openrouter.ai/api/v1
+    key_env: OPENROUTER_API_KEY
+  inkling:
+    model: nvidia/nemotron-3.5-super-vl:free
+    provider: openrouter
+    base_url: https://openrouter.ai/api/v1
+    key_env: OPENROUTER_API_KEY
+# /list (2026-10-07): Modellübersicht ohne LLM-Aufruf, Skript ~/.hermes/bin/list-models.py
+quick_commands:
+  list:
+    type: exec
+    command: ${HERMES_HOME}/bin/list-models.py
+mcp_servers:
+  pii-filter:
+    command: /usr/bin/python3
+    args:
+      - ${HERMES_HOME}/mcp-tools/pii-filter-mcp.py
+    env:
+      PII_BASE_URL: http://${GPU_HOST}:9111

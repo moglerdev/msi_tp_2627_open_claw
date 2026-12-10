@@ -1,0 +1,24 @@
+model:
+  default: inkling-2-mini
+  provider: custom
+  base_url: http://${GPU_HOST}:8080/v1
+  api_mode: chat_completions
+  api_key: llama
+mcp_servers:
+  alpaca_paper:
+    command: "uvx"
+    args: ["alpaca-mcp-server"]
+    env:
+      ALPACA_API_KEY: "${ALPACA_API_KEY}"
+      ALPACA_SECRET_KEY: "${ALPACA_SECRET_KEY}"
+      ALPACA_PAPER_TRADE: "true"
+      ALPACA_TOOLSETS: "account,trading,assets,stock-data,crypto-data,options-data,corporate-actions,news"
+_config_version: 50
+telemetry:
+  shared_metrics:
+    enabled: false
+    send: false
+    offer_version: 2
+onboarding:
+  seen:
+    openclaw_residue_cleanup: true
