@@ -3,7 +3,8 @@
 # WHICH benchmarks run and HOW: edit benchmarks/ci.toml, not this file.
 #
 # Things you may want to change in this file:
-#   - WHEN it runs automatically:  "cron" below. Times are UTC! Help: https://crontab.guru
+#   - WHEN it runs automatically:  "cron" below (times are UTC! https://crontab.guru),
+#                                  and "paths" of "push" (after a merge to main)
 #   - WHERE it runs:               "runs-on" of the "run" job (labels of the runner)
 #   - SECRETS for benchmarks:      "env" of the "Run benchmark" step
 #
@@ -24,10 +25,16 @@ on:
         description: "Only this benchmark (name from benchmarks/ci.toml). Empty = all enabled."
         required: false
         default: ""
-  # Also run after every merge to main? Remove the "#" on the next three lines.
-  # push:
-  #   branches: [main]
-  #   paths: ["benchmarks/**", "apps/**", "packages/**"]
+  # After every merge to main that touches code or benchmarks. main is protected,
+  # so only reviewed code gets here. Merges that only change docs don't start a run.
+  push:
+    branches: [main]
+    paths:
+      - "benchmarks/**"
+      - "apps/**"
+      - "packages/**"
+      - "scripts/run_benchmark.py"
+      - ".github/workflows/benchmarks.yml"
 
 # Never trigger this workflow on "pull_request": the repo is public and the
 # runner sits on the shared GPU server (see infra/github-runner/README.md).
@@ -36,6 +43,7 @@ permissions:
   contents: read
 
 # Only one benchmark run at a time on the shared GPU server; a new run waits.
+# If several merges land while one runs, GitHub keeps only the newest waiting run.
 concurrency:
   group: gpu-benchmarks
   cancel-in-progress: false

@@ -97,7 +97,8 @@ Never edit `uv.lock` by hand.
   allowed to redistribute — no personal data, no copyrighted course material.
 - Keep datasets small. If a file is > 50 MB, discuss it first.
 - Automated runs: `.github/workflows/benchmarks.yml` runs every enabled entry of
-  `benchmarks/ci.toml` nightly on the self-hosted runner on the GPU host
+  `benchmarks/ci.toml` nightly and after each merge to `main` that touches code or
+  benchmarks, on the self-hosted runner on the GPU host
   (setup: `infra/github-runner/`). Add or change CI benchmarks in `ci.toml`, not in the
   workflow. Its `report` job publishes the status page to the `gh-pages` branch
   (`scripts/build_report.py`, look in `benchmarks/report/index.html`); a benchmark gets
