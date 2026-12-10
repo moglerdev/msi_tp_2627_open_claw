@@ -1,0 +1,39 @@
+{
+ "version": 1,
+ "updated": "2026-12-10T13:22:33+00:00",
+ "runs": [
+  {
+   "run_id": "48555406652",
+   "run_attempt": 1,
+   "run_url": "https://github.com/moglerdev/msi_tp_2627_open_claw/actions/runs/48555406652",
+   "date": "2026-12-10T13:22:04+00:00",
+   "commit": "84e08059e922fb4a60f465bf7944f7c64dff9a06",
+   "event": "push",
+   "benchmarks": {
+    "llm-smoke": {
+     "status": "passed",
+     "duration_s": 0.0,
+     "model": "",
+     "started_at": "2026-12-10T13:22:04+00:00",
+     "metrics": {}
+    },
+    "pseudonymization": {
+     "status": "passed",
+     "duration_s": 0.2,
+     "model": "",
+     "started_at": "2026-12-10T13:22:16+00:00",
+     "metrics": {
+      "recall_pct": 89.5,
+      "cases_passed_pct": 75.5,
+      "false_alarms": 6,
+      "seconds": 0.0,
+      "recall_level_1_pct": 100.0,
+      "recall_level_2_pct": 85.0,
+      "recall_level_3_pct": 89.9,
+      "recall_level_4_pct": 88.4
+     }
+    }
+   }
+  }
+ ]
+}
