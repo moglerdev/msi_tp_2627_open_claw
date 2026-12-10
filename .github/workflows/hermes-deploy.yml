@@ -1,0 +1,61 @@
+# Deploys infra/hermes/profiles/ to the Hermes host after every merge to main that
+# changes them. The gateway re-reads changed profiles within seconds: a merge here is
+# a live change to the bots.
+#
+# How: the runner on the GPU server sends a tar of the profiles over SSH. The deploy key
+# can only run ~/.hermes-deploy/sync.py receive on the host (forced command), which
+# accepts nothing but SOUL.md / config.yaml / profile.yaml of existing profiles, fills in
+# the host's own values and writes all files or none. Setup: infra/hermes/README.md
+#
+# Start it by hand: GitHub -> Actions -> Deploy Hermes profiles -> "Run workflow".
+#
+# Never trigger this workflow on "pull_request": the repo is public, the runner sits on
+# the shared GPU server and the key can change what the bots run.
+
+name: Deploy Hermes profiles
+
+on:
+  push:
+    branches: [main]
+    paths: ["infra/hermes/profiles/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer merge waits and then deploys the newest state.
+concurrency:
+  group: hermes-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to the Hermes host
+    runs-on: [self-hosted, gpu] # only this runner can reach the Hermes host
+    # Secrets live in the "hermes" environment, limited to the main branch
+    # (Settings -> Environments -> hermes -> Deployment branches).
+    environment: hermes
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Send profiles to the Hermes host
+        env:
+          SSH_KEY: ${{ secrets.HERMES_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HERMES_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.HERMES_DEPLOY_TARGET }} # <user>@<hermes-host>
+        # The output lists changed file names and problems only: no diff, no paths,
+        # no values, because this log is public.
+        run: |
+          # ssh errors name the host alone, which the secret mask doesn't cover.
+          echo "::add-mask::${TARGET#*@}"
+          echo "::add-mask::${TARGET%@*}"
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$dir/known_hosts"
+          tar -C infra/hermes/profiles -cf - . |
+            ssh -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
+              -o LogLevel=ERROR "$TARGET"
