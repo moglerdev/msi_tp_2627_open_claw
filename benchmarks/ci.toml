@@ -17,6 +17,10 @@
 # A benchmark counts as failed when its command exits with a code other than 0,
 # or when it runs longer than timeout_minutes.
 #
+# The runner sits in a container on the GPU server and only sees the server ports
+# forwarded to it (now 8080 and 9112). A benchmark that needs another service: forward
+# its port first, see "2.1" in infra/github-runner/README.md.
+#
 # The repository is PUBLIC: logs, summary.md and result files can be seen by anyone.
 # Never print or save hostnames, IP addresses, keys or personal data.
 
