@@ -4,6 +4,8 @@
 #   infra/hermes/sync.sh diff  [profile …]   what would change on the host (default)
 #   infra/hermes/sync.sh apply [profile …]   write it (live within seconds), keep a .bak
 #   infra/hermes/sync.sh pull  [profile …]   copy the host's current files into the repo
+#   infra/hermes/sync.sh install             put sync.py where the CI deploy key runs it
+#                                            (after every change to sync.py)
 #
 # Needs HERMES_HOST and HERMES_USER (from the environment or the repo's .env).
 # The real values (hosts, chat IDs, keys) never leave the host: sync.py fills them in
@@ -41,8 +43,14 @@ case "$cmd" in
     git -C "$repo" status --short -- infra/hermes/profiles
     echo "Read 'git diff infra/hermes' before committing: the repo is public."
     ;;
+  install)
+    # The CI deploy key may only run this copy (forced command in authorized_keys), so a
+    # change to sync.py reaches the host only through an admin running this.
+    ssh "$target" "mkdir -p ~/.hermes-deploy && cat > ~/.hermes-deploy/sync.py && chmod 600 ~/.hermes-deploy/sync.py" < "$here/sync.py"
+    echo "Installed ~/.hermes-deploy/sync.py on the host."
+    ;;
   *)
-    sed -n '2,10p' "$0"
+    sed -n '2,12p' "$0"
     exit 2
     ;;
 esac
