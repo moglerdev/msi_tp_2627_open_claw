@@ -309,6 +309,10 @@ quick_commands:
   list:
     type: exec
     command: ${HERMES_HOME}/bin/list-models.py
+  # /deploy: fetch main now and apply infra/hermes/profiles/ if it changed (see infra/hermes/README.md)
+  deploy:
+    type: exec
+    command: ${HERMES_HOME}/bin/deploy-now.sh
 mcp_servers:
   pii-filter:
     command: /usr/bin/python3

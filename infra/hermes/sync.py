@@ -9,7 +9,7 @@ there over SSH. Never run it against a home directory you don't own.
                                       at once), keep a .bak of each
   sync.py pull  [profile …]           write a tar of repo templates to stdout
   sync.py receive                     apply a tar of profiles from stdin, quiet output
-                                      (forced command of the CI deploy key)
+                                      (used by pull-deploy.sh, the hourly timer)
 
 The repo holds templates with ${VAR} placeholders. Two kinds of variables:
 
@@ -182,7 +182,7 @@ MAX_TAR_BYTES = 5 * 1024 * 1024
 
 
 def receive() -> int:
-    """Apply a tar of infra/hermes/profiles/ read from stdin (forced command of the CI key).
+    """Apply a tar of infra/hermes/profiles/ read from stdin (from pull-deploy.sh).
 
     Accepts only <profile>/ directories and <profile>/{SOUL.md,config.yaml,profile.yaml};
     any other entry (links, other names, paths outside) rejects the whole upload.

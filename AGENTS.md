@@ -20,7 +20,7 @@ Three benchmark dimensions:
 
 ```
 .
-├── .github/workflows/    # CI: benchmarks.yml (benchmarks), hermes-deploy.yml (bot profiles)
+├── .github/workflows/    # CI: benchmarks.yml runs benchmarks/ci.toml on the GPU runner
 ├── apps/                 # Runnable applications (each one a uv workspace member)
 │   └── <app>/
 │       ├── pyproject.toml
@@ -117,10 +117,10 @@ Never edit `uv.lock` by hand.
   not tied to an SSH session.
 - Server-side scripts and units live in `infra/` so the setup is reproducible —
   if you change something on a server, mirror it there.
-- **Hermes profiles** (`infra/hermes/profiles/`): a merge to `main` that changes them is
-  deployed to the live bots by `.github/workflows/hermes-deploy.yml`. Review those PRs like
-  code (`config.yaml` can start commands on the Hermes host). After changing
-  `infra/hermes/sync.py`, an admin runs `infra/hermes/sync.sh install`.
+- **Hermes profiles** (`infra/hermes/profiles/`): after a merge to `main` the Hermes host
+  pulls and applies them within the hour (`/deploy` in Mattermost: at once). Review those
+  PRs like code (`config.yaml` can start commands on the Hermes host). After changing the
+  deploy scripts in `infra/hermes/`, an admin runs `infra/hermes/sync.sh install`.
 
 ## Secrets & privacy
 

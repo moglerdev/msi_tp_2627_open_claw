@@ -4,10 +4,10 @@ Persona (`SOUL.md`), settings (`config.yaml`) and description (`profile.yaml`) o
 Hermes profile on the Hermes host, kept in git so a change to a bot's behaviour is
 reviewed like code and can be traced back when benchmark numbers move.
 
-**A merge to `main` that changes `profiles/` is deployed to the live bots automatically**
-(workflow [`hermes-deploy.yml`](../../.github/workflows/hermes-deploy.yml), see
-[Automatic deploy](#automatic-deploy)). Review such PRs like code: `config.yaml` can start
-MCP servers, i.e. run any command as the bot user on the Hermes host.
+**A merge to `main` that changes `profiles/` reaches the live bots by itself within the
+hour**, or at once with `/deploy` in Mattermost (see [Automatic deploy](#automatic-deploy)).
+Review such PRs like code: `config.yaml` can start MCP servers, i.e. run any command as the
+bot user on the Hermes host.
 Background on the gateway and its pitfalls: [`docs/hermes-profiles.md`](../../docs/hermes-profiles.md).
 
 ```
@@ -17,7 +17,10 @@ infra/hermes/
 │   └── <profile>/        # ~/.hermes/profiles/<profile>
 ├── deploy.env.example    # names of the values sync.py fills in
 ├── sync.sh               # run this, on your machine
-└── sync.py               # runs on the host: sent by sync.sh, or as the CI deploy key's command
+├── sync.py               # runs on the host: sent by sync.sh, or called by pull-deploy.sh
+├── pull-deploy.sh        # on the host: fetch main, apply profiles/ if changed
+├── hermes-pull-deploy.*  # systemd user service + hourly timer for it
+└── deploy-now.sh         # on the host: the /deploy quick command
 ```
 
 | Profile | What it is |
@@ -74,62 +77,48 @@ Backups: `apply` writes `<file>.bak.<time>` next to each file it replaces, and H
 it straight into that profile's `backups/config/` (e.g. `~/.hermes/backups/config/`).
 To roll back, copy it back over the file; the gateway picks that up too.
 
-Workflow: edit here → PR → review → merge → deployed by CI. If you had to change something
+Workflow: edit here → PR → review → merge → deployed within the hour (or `/deploy`). If you had to change something
 on the host directly, `sync.sh pull` and open a PR, so the repo stays the source of truth.
 `pull` replaces deploy values and inline keys with placeholders, but it can't know every
 name: read `git diff infra/hermes` before committing (hostnames in comments, user names).
 
 ## Automatic deploy
 
-[`hermes-deploy.yml`](../../.github/workflows/hermes-deploy.yml) runs after every merge to
-`main` that touches `infra/hermes/profiles/**`, and by hand under *Actions → Deploy Hermes
-profiles → Run workflow*. It runs on the GPU server's runner, the only one that can reach
-the Hermes host. That runner does one job at a time, so a deploy waits while a benchmark
-runs.
+The Hermes host can't be reached from outside, not even from the GPU server (its firewall
+drops incoming connections), so it fetches the profiles itself:
 
-The runner sends a tar of `profiles/` over SSH with a deploy key that is locked down on the
-host (`restrict`, `from=`, forced command). It can only run `~/.hermes-deploy/sync.py
-receive`, which:
+- `hermes-pull-deploy.timer` (systemd user timer) runs `pull-deploy.sh` once an hour, at a
+  random minute that stays fixed for the host.
+- `pull-deploy.sh` fetches `main` of this public repo over HTTPS (sparse, only
+  `infra/hermes/profiles/`; no account, no key). If that folder differs from what it last
+  deployed, it applies it with `~/.hermes-deploy/sync.py receive`. If not, it does nothing,
+  so a manual edit on the host survives until the next merge that touches `profiles/`.
+- `receive` accepts only `<profile>/SOUL.md`, `config.yaml`, `profile.yaml` of profiles that
+  already exist, fills in the host's `deploy.env` values, needs every `${KEY}` in the
+  profile's `.env`, writes all files or none and keeps `.bak` copies. A failed run changes
+  nothing and is retried at the next one.
 
-- accepts nothing but `<profile>/SOUL.md`, `config.yaml`, `profile.yaml` (no links, no
-  other names, no paths outside, at most 5 MiB) for profiles that already exist,
-- fills in the host's own `deploy.env` values and needs every `${KEY}` in the profile's
-  `.env`,
-- writes all files or none, keeps `.bak` copies, and logs file names only (the Actions log
-  is public).
+**Deploy now:** write `/deploy` to the main bot in Mattermost. It runs the same check at once
+(`deploy-now.sh`, a quick command without LLM) and replies with the result. Anyone allowed
+to talk to the bot can use it; it only ever applies what is on `main`.
 
-A change to `sync.py` does **not** reach the host this way: an admin runs
-`infra/hermes/sync.sh install` after it is merged.
+On the host:
 
-What the key can't prevent: whatever passes review and lands in `profiles/` runs on the
-host, `config.yaml` included. Branch protection (one other approval) is the guard.
+```bash
+systemctl --user list-timers hermes-pull-deploy.timer     # next run
+systemctl --user start hermes-pull-deploy.service         # run now (same as /deploy)
+journalctl --user -u hermes-pull-deploy.service -n 20     # what happened
+```
 
-### Setup (once)
-
-1. On your machine, outside the repo, create the key pair:
-   ```bash
-   ssh-keygen -t ed25519 -N '' -C hermes-deploy-ci -f ~/hermes-deploy
-   ```
-2. On the Hermes host, append one line to `~/.ssh/authorized_keys` of the bot user
-   (`<gpu-host-address>` = the address the GPU server connects from):
-   ```
-   restrict,from="<gpu-host-address>",command="python3 ~/.hermes-deploy/sync.py receive" ssh-ed25519 AAAA… hermes-deploy-ci
-   ```
-3. `infra/hermes/sync.sh install` (copies `sync.py` to `~/.hermes-deploy/`).
-4. On GitHub: *Settings → Environments → New environment* `hermes`, *Deployment branches*:
-   only `main`. Add three environment secrets:
-   - `HERMES_DEPLOY_KEY`: the content of `~/hermes-deploy` (private key)
-   - `HERMES_KNOWN_HOSTS`: the host's line from your `~/.ssh/known_hosts`
-     (`ssh-keygen -F <hermes-host>`), so the runner trusts only that host key
-   - `HERMES_DEPLOY_TARGET`: `<user>@<hermes-host>`
-5. Delete `~/hermes-deploy` locally, then *Run workflow* once: it should end with
-   `0 file(s) written, 0 problem(s)`.
-
-To revoke: delete the line in `authorized_keys`.
+Changes to `sync.py`, `pull-deploy.sh`, `deploy-now.sh` or the units do **not** reach the
+host this way: after merging them, an admin runs `infra/hermes/sync.sh install`, which also
+sets up the timer on a new host. To stop automatic deploys:
+`systemctl --user disable --now hermes-pull-deploy.timer`.
 
 ## One-time setup on the host
 
-Done on the current host (2026-12-10). Only needed again for a new host:
+Done on the current host (2026-12-10). Only needed again for a new host
+(then `infra/hermes/sync.sh install` for the automatic deploy):
 
 1. Create `~/.hermes/deploy.env` from [`deploy.env.example`](deploy.env.example)
    (`chmod 600`), with a `profiles/gauss/deploy.env` for its larger `MM_ALLOWED_USERS` and
