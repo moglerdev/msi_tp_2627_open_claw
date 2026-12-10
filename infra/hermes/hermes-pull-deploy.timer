@@ -1,0 +1,13 @@
+# systemd user timer on the Hermes host. Installed by `infra/hermes/sync.sh install`.
+# Once an hour, at a random minute that stays the same for this host.
+[Unit]
+Description=Hourly check for new Hermes profiles on main
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=1h
+FixedRandomDelay=true
+Persistent=true
+
+[Install]
+WantedBy=timers.target

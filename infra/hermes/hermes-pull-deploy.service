@@ -1,0 +1,10 @@
+# systemd user unit on the Hermes host. Installed by `infra/hermes/sync.sh install`.
+[Unit]
+Description=Deploy Hermes profiles from the main branch on GitHub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.hermes-deploy/pull-deploy.sh
+TimeoutStartSec=5min

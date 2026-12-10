@@ -4,8 +4,8 @@
 #   infra/hermes/sync.sh diff  [profile …]   what would change on the host (default)
 #   infra/hermes/sync.sh apply [profile …]   write it (live within seconds), keep a .bak
 #   infra/hermes/sync.sh pull  [profile …]   copy the host's current files into the repo
-#   infra/hermes/sync.sh install             put sync.py where the CI deploy key runs it
-#                                            (after every change to sync.py)
+#   infra/hermes/sync.sh install             install/update the hourly pull-deploy timer
+#                                            (after every change to these scripts)
 #
 # Needs HERMES_HOST and HERMES_USER (from the environment or the repo's .env).
 # The real values (hosts, chat IDs, keys) never leave the host: sync.py fills them in
@@ -44,10 +44,19 @@ case "$cmd" in
     echo "Read 'git diff infra/hermes' before committing: the repo is public."
     ;;
   install)
-    # The CI deploy key may only run this copy (forced command in authorized_keys), so a
-    # change to sync.py reaches the host only through an admin running this.
-    ssh "$target" "mkdir -p ~/.hermes-deploy && cat > ~/.hermes-deploy/sync.py && chmod 600 ~/.hermes-deploy/sync.py" < "$here/sync.py"
-    echo "Installed ~/.hermes-deploy/sync.py on the host."
+    # Installs the hourly pull-deploy (script, sync.py, systemd user timer) on the host.
+    # The timer only fetches profiles/, so a change to these files reaches the host only
+    # through an admin running this after the merge.
+    tar -C "$here" -cf - sync.py pull-deploy.sh deploy-now.sh hermes-pull-deploy.service hermes-pull-deploy.timer |
+      ssh "$target" 'set -e
+        mkdir -p ~/.hermes-deploy ~/.config/systemd/user
+        tar -xf - -C ~/.hermes-deploy
+        chmod 600 ~/.hermes-deploy/sync.py && chmod 700 ~/.hermes-deploy/pull-deploy.sh
+        mv ~/.hermes-deploy/hermes-pull-deploy.service ~/.hermes-deploy/hermes-pull-deploy.timer ~/.config/systemd/user/
+        mkdir -p ~/.hermes/bin && mv ~/.hermes-deploy/deploy-now.sh ~/.hermes/bin/ && chmod 700 ~/.hermes/bin/deploy-now.sh
+        systemctl --user daemon-reload
+        systemctl --user enable --now hermes-pull-deploy.timer
+        systemctl --user list-timers hermes-pull-deploy.timer --no-pager'
     ;;
   *)
     sed -n '2,12p' "$0"
