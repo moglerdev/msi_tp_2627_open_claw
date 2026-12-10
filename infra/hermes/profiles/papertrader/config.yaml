@@ -1,0 +1,18 @@
+model:
+  default: inkling-2-mini
+  provider: custom
+  base_url: http://${GPU_HOST}:8080/v1
+  api_mode: chat_completions
+  api_key: llama
+_config_version: 50
+delegation:
+  max_concurrent_children: 5
+  orchestrator_enabled: true
+telemetry:
+  shared_metrics:
+    enabled: false
+    send: false
+    offer_version: 2
+onboarding:
+  seen:
+    openclaw_residue_cleanup: true

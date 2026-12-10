@@ -39,6 +39,7 @@ Three benchmark dimensions:
 │   └── ci.toml           # Which benchmarks GitHub Actions runs, and how
 ├── scripts/              # Dev/ops helpers (setup, run benchmarks, deploy, serve model)
 ├── infra/                # Server configs: vLLM serve scripts, Hermes config, systemd units
+│   └── hermes/           # Hermes profiles (SOUL.md, config.yaml) + sync.sh to deploy them
 ├── docs/                 # Design notes, benchmark methodology, reports
 ├── pyproject.toml        # uv workspace root (members: apps/*, packages/*)
 ├── uv.lock               # Single lockfile for the whole repo — commit it

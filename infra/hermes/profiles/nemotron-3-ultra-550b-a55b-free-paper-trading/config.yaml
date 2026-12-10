@@ -1,0 +1,25 @@
+model:
+  default: nvidia/nemotron-3-ultra-550b-a55b:free
+  provider: openrouter
+  base_url: https://openrouter.ai/api/v1
+  api_mode: chat_completions
+mcp_servers:
+  alpaca_paper:
+    command: "uvx"
+    args: ["alpaca-mcp-server"]
+    env:
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      ALPACA_API_KEY: "${ALPACA_API_KEY}"
+      ALPACA_SECRET_KEY: "${ALPACA_SECRET_KEY}"
+      ALPACA_PAPER_TRADE: "true"
+      ALPACA_TOOLSETS: "account,trading,assets,stock-data,crypto-data,options-data,corporate-actions,news"
+    enabled: true
+_config_version: 50
+telemetry:
+  shared_metrics:
+    enabled: false
+    send: false
+    offer_version: 2
+onboarding:
+  seen:
+    openclaw_residue_cleanup: true

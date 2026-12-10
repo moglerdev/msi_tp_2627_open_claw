@@ -33,3 +33,6 @@ benchmarks/results/*
 .vscode/
 .idea/
 .DS_Store
+
+# Hermes deploy values (live only on the Hermes host)
+deploy.env

@@ -3,7 +3,8 @@
 The Hermes agent runs on a separate bot server (not the GPU box) as several profiles in
 **one multiplexed gateway** (`gateway.multiplex_profiles: true`, one systemd user unit).
 Each profile has its own home directory (`.env`, `SOUL.md`, skills, logs). Run one with
-`hermes -p <profile> …`.
+`hermes -p <profile> …`. The profiles' `SOUL.md` and `config.yaml` are versioned in
+[`infra/hermes/`](../infra/hermes/README.md); change them there and deploy with `sync.sh`.
 
 ## Model wiring
 

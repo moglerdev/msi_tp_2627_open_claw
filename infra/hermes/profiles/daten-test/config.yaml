@@ -1,0 +1,30 @@
+model:
+  default: inkling-2-mini
+  provider: gpu-mtp
+  base_url: http://${GPU_HOST}:8080/v1
+  api_mode: chat_completions
+providers:
+  gpu-mtp:
+    name: gpu-mtp
+    base_url: http://${GPU_HOST}:8080/v1
+    api_mode: chat_completions
+    api_key: llama
+    default_model: inkling-2-mini
+    context_length: 131072
+    models:
+      - inkling-2-mini
+agent:
+  max_turns: 8
+  verbose: false
+  personalities: {}
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+platform_toolsets:
+  cli:
+    - file
+  mattermost:
+    - file
+plugins:
+  enabled: []
+_config_version: 50
