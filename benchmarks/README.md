@@ -42,7 +42,7 @@ The runner on the GPU server is set up once, see
 | change the LLM endpoint | `LLM_BASE_URL` under `[env]` in `ci.toml` |
 | use another service on the GPU server | forward its port into the runner container first ([runner setup, 2.1](../infra/github-runner/README.md#21-on-the-gpu-server-as-an-admin)); only 8080 and 9112 are forwarded now |
 | change when it runs | `cron` in `.github/workflows/benchmarks.yml` (UTC, see [crontab.guru](https://crontab.guru)) |
-| also run after each merge to `main` | remove the `#` in front of the `push:` lines in the workflow |
+| change which merges to `main` start a run | `paths` under `push:` in the workflow (now: `benchmarks/`, `apps/`, `packages/`, the runner script, the workflow) |
 | pass a secret (API key, …) | create it under *Settings → Secrets and variables → Actions*, then add one line to `env:` of the *Run benchmark* step |
 | run one benchmark now | *Actions → Benchmarks → Run workflow*, type its name (empty = all enabled) |
 | see results | open the run, click the benchmark job: summary on top, files under *Artifacts* |
