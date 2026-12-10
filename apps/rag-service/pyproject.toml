@@ -1,0 +1,37 @@
+# Workspace member for the Docling RAG service (service.py) and its MCP bridge (mcp.py).
+#
+# Package-less on purpose: the scripts are deployed as single files ($HOME/rag-service.py,
+# started by start.sh with the ~/rag-env interpreter; mcp.py is registered in the Hermes
+# profiles), so they stay flat instead of moving into src/. Packaging them would also put
+# a top-level `mcp` module next to the PyPI `mcp` package.
+[project]
+name = "rag-service"
+version = "0.1.0"
+description = "Docling RAG service (ingest/query over ChromaDB) and its stdio MCP bridge"
+requires-python = ">=3.12"
+# Only service.py needs these; mcp.py is standard library only.
+dependencies = [
+    "chromadb",
+    "docling",
+    "fastapi",
+    "pydantic",
+    "sentence-transformers",
+    # Embeddings run on the CPU (the GPU belongs to the model server), so take torch --
+    # and torchvision, which docling pulls in -- from the CPU-only index, like the
+    # ~/rag-env venv on the GPU host (SETUP.md). Listed directly so the source applies.
+    "torch",
+    "torchvision",
+    "uvicorn",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

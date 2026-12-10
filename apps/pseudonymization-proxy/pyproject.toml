@@ -1,0 +1,16 @@
+# Workspace member for the pseudonymization proxy (proxy.py, audit.py).
+#
+# Package-less on purpose: the scripts are deployed as single files and started with
+# the system interpreter (`python3 -I $HOME/pseudo-proxy.py`, see start.sh), so they stay
+# flat instead of moving into src/. ui/ is a separate Node (Vite) frontend, not Python.
+[project]
+name = "pseudonymization-proxy"
+version = "0.1.0"
+description = "Reversible pseudonymizing OpenAI-compatible proxy and its audit-log tool"
+requires-python = ">=3.12"
+# Standard library only. PDF attachments need the external `pdftotext` tool
+# (poppler-utils, override with PSEUDO_PDF_CMD), which is not a Python dependency.
+dependencies = []
+
+[tool.uv]
+package = false

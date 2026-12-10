@@ -48,6 +48,10 @@ Three benchmark dimensions:
 Rules:
 
 - New runnable thing → `apps/<name>/`. Code used by more than one app → `packages/<name>/`.
+- Every directory under `apps/` and `packages/` is a uv workspace member and needs a
+  `pyproject.toml`, or every `uv` command in the repo fails. Apps deployed as single
+  script files may stay flat (no `src/`) with `[tool.uv] package = false`, but they still
+  declare their dependencies (see `apps/rag-service/`).
 - Apps may depend on packages; packages must not depend on apps.
 - One-off scripts go in `scripts/`. If a script grows real logic, move it into a package
   and keep a thin wrapper in `scripts/`.
