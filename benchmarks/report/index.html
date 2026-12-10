@@ -1,0 +1,280 @@
+<!doctype html>
+<!--
+  Benchmark status page, published to GitHub Pages by .github/workflows/benchmarks.yml.
+
+  This file is a TEMPLATE: scripts/build_report.py copies it to the gh-pages branch and
+  puts the run history into the line "const HISTORY = ..." below. Edit it like any HTML
+  page; the things you most likely want to change are in CONFIG at the top of the script.
+
+  Try a change locally: build the page from a CI artifact or test data, then open it:
+    uv run --no-project scripts/build_report.py --artifacts <folder> --site /tmp/site
+    xdg-open /tmp/site/index.html
+
+  The page is PUBLIC. It only shows what history.json contains: names, statuses,
+  durations, model names and numeric metrics.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hermes benchmarks</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.6.3/chart.umd.min.js"
+        integrity="sha512-FoU2i0V8NLtWFqmpEj2+wM32AJJwKBc1PRdsVYsAI5Sk+j5I9++rKUoxCY4hKia7gYyi66qEliqzGZyTOTvKGA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1b1f24; --muted: #5d6570; --line: #e1e4e8;
+    --accent: #3b6fd8;
+    --passed: #1f9d55; --failed: #d93f3f; --timeout: #d9902b; --error: #8a6d73; --none: #d5d9de;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216; --card: #171b21; --text: #e6e9ed; --muted: #98a1ac; --line: #2a3038;
+      --accent: #7aa2f7;
+      --passed: #3fbf74; --failed: #f06a6a; --timeout: #f0ad4e; --error: #a8868d; --none: #343a43;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 48px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: baseline;
+           justify-content: space-between; margin-bottom: 24px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em;
+       color: var(--muted); margin: 36px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .overall { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .card .name { font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .card .facts { color: var(--muted); font-size: 13px; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px;
+          border-radius: 999px; color: #fff; margin-bottom: 8px; }
+  .s-passed { background: var(--passed); } .s-failed { background: var(--failed); }
+  .s-timeout { background: var(--timeout); } .s-error { background: var(--error); }
+  .s-none { background: var(--none); }
+  .history .row { display: grid; grid-template-columns: minmax(120px, 200px) 1fr; gap: 12px;
+                  align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+  .history .row:first-child { border-top: 0; }
+  .squares { display: flex; flex-wrap: wrap; gap: 3px; }
+  .squares a, .squares span { width: 14px; height: 14px; border-radius: 3px; display: block; }
+  .charts { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .chart .title { font-size: 13px; font-weight: 600; margin-bottom: 2px; overflow-wrap: anywhere; }
+  .chart .latest { font-size: 22px; font-weight: 650; margin-bottom: 6px; }
+  .chart .box { position: relative; height: 140px; }
+  .bench { margin-bottom: 24px; }
+  footer { margin-top: 40px; font-size: 13px; color: var(--muted); }
+  .empty { padding: 32px; text-align: center; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+// ---------------------------------------------------------------------------
+// Things you may want to change
+// ---------------------------------------------------------------------------
+const CONFIG = {
+  title: "Hermes benchmarks",
+  repoUrl: "https://github.com/moglerdev/msi_tp_2627_open_claw",
+  workflowFile: "benchmarks.yml",
+  historyLength: 40,   // coloured squares per benchmark under "History"
+  chartRuns: 60,       // how many of the latest runs each chart shows
+  // Nicer names for metrics (optional). Anything not listed is derived from its name:
+  // recall_level_1_pct -> "Recall level 1 (%)", decode_tok_s -> "Decode tok (s)".
+  metricLabels: {
+    duration_s: "Duration (s)",
+    recall_pct: "Recall, all levels (%)",
+    cases_passed_pct: "Cases passed (%)",
+    false_alarms: "False alarms",
+    seconds: "Detection time (s)",
+  },
+};
+
+// Filled in by scripts/build_report.py. Do not edit this line.
+const HISTORY = /*@HISTORY@*/null;
+
+// ---------------------------------------------------------------------------
+// Rendering (only uses textContent, never innerHTML, so data can't inject HTML)
+// ---------------------------------------------------------------------------
+const STATUS_TEXT = { passed: "passed", failed: "failed", timeout: "timeout", error: "error" };
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const statusClass = (s) => `s-${STATUS_TEXT[s] ? s : "none"}`; // colours: .s-* in <style>
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === "style") Object.assign(node.style, value);
+    else if (key === "text") node.textContent = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) if (child) node.append(child);
+  return node;
+}
+
+function fmtDate(iso, withTime = true) {
+  if (!iso) return "–";
+  const d = new Date(iso);
+  if (isNaN(d)) return iso;
+  const opts = withTime
+    ? { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }
+    : { month: "short", day: "numeric" };
+  return d.toLocaleString(undefined, opts);
+}
+const fmtNum = (v) => (v == null ? "–" : Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 }));
+const fmtDuration = (s) => (s == null ? "–" : s < 90 ? `${fmtNum(s)} s` : `${fmtNum(s / 60)} min`);
+function label(metric) {
+  if (CONFIG.metricLabels[metric]) return CONFIG.metricLabels[metric];
+  const text = metric.replace(/_pct$/, " (%)").replace(/_s$/, " (s)").replaceAll("_", " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function pill(status) {
+  return el("span", { class: `pill ${statusClass(status)}`, text: STATUS_TEXT[status] || status });
+}
+
+function render(app, runs) {
+  const latest = runs[runs.length - 1];
+  const names = [...new Set(runs.flatMap((r) => Object.keys(r.benchmarks)))].sort();
+  const workflowUrl = `${CONFIG.repoUrl}/actions/workflows/${CONFIG.workflowFile}`;
+
+  // Header with overall status of the latest run
+  const results = Object.values(latest.benchmarks);
+  const bad = results.filter((b) => b.status !== "passed").length;
+  const overall = bad === 0 ? ["passed", "All benchmarks passing"]
+                            : ["failed", `${bad} of ${results.length} failing`];
+  app.append(el("header", {},
+    el("div", {},
+      el("h1", { text: CONFIG.title }),
+      el("div", { class: "muted" },
+        document.createTextNode(`Last run ${fmtDate(latest.date)} · ${runs.length} runs · `),
+        el("a", { href: workflowUrl, text: "GitHub Actions" }))),
+    el("div", { class: "overall" },
+      el("span", { class: `dot ${statusClass(overall[0])}` }),
+      document.createTextNode(overall[1]))));
+
+  // Latest run: one card per benchmark
+  app.append(el("h2", { text: "Latest run" }));
+  const cards = el("div", { class: "grid" });
+  for (const name of Object.keys(latest.benchmarks).sort()) {
+    const b = latest.benchmarks[name];
+    cards.append(el("div", { class: "card" },
+      el("div", { class: "name", text: name }),
+      pill(b.status),
+      el("div", { class: "facts", text: `Duration ${fmtDuration(b.duration_s)}` }),
+      b.model ? el("div", { class: "facts", text: `Model ${b.model}` }) : null,
+      latest.run_url ? el("div", { class: "facts" }, el("a", { href: latest.run_url, text: "Open run →" })) : null));
+  }
+  app.append(cards);
+
+  // History: coloured squares, newest on the right
+  app.append(el("h2", { text: `History (last ${CONFIG.historyLength} runs)` }));
+  const history = el("div", { class: "card history" });
+  const recent = runs.slice(-CONFIG.historyLength);
+  for (const name of names) {
+    const squares = el("div", { class: "squares" });
+    for (const run of recent) {
+      const b = run.benchmarks[name];
+      const status = b ? b.status : "none";
+      const title = b ? `${fmtDate(run.date)} · ${status} · ${fmtDuration(b.duration_s)}`
+                      : `${fmtDate(run.date)} · did not run`;
+      const props = { title, class: statusClass(status) };
+      squares.append(b && run.run_url ? el("a", { ...props, href: run.run_url }) : el("span", props));
+    }
+    history.append(el("div", { class: "row" }, el("div", { class: "name", text: name }), squares));
+  }
+  app.append(history);
+
+  // Metrics: one chart per number, only from passed runs
+  app.append(el("h2", { text: "Metrics" }));
+  for (const name of names) {
+    const points = runs.slice(-CONFIG.chartRuns)
+      .map((run) => ({ run, b: run.benchmarks[name] }))
+      .filter(({ b }) => b && b.status === "passed");
+    if (!points.length) continue;
+    const metricNames = ["duration_s",
+      ...new Set(points.flatMap(({ b }) => Object.keys(b.metrics || {})))];
+    const section = el("div", { class: "bench" }, el("h3", { text: name }));
+    const charts = el("div", { class: "charts" });
+    for (const metric of metricNames) {
+      const series = points
+        .map(({ run, b }) => ({ run, v: metric === "duration_s" ? b.duration_s : b.metrics[metric] }))
+        .filter((p) => p.v != null);
+      if (!series.length) continue;
+      const canvas = el("canvas");
+      charts.append(el("div", { class: "card chart" },
+        el("div", { class: "title", text: label(metric) }),
+        el("div", { class: "latest", text: fmtNum(series[series.length - 1].v) }),
+        el("div", { class: "box" }, canvas)));
+      drawChart(canvas, series);
+    }
+    section.append(charts);
+    app.append(section);
+  }
+
+  app.append(el("footer", {},
+    document.createTextNode("Add a chart: let your benchmark write numbers to $RESULT_DIR/metrics.json, see "),
+    el("a", { href: `${CONFIG.repoUrl}/blob/main/benchmarks/README.md`, text: "benchmarks/README.md" }),
+    document.createTextNode(`. Page updated ${fmtDate(HISTORY.updated)}.`)));
+}
+
+function drawChart(canvas, series) {
+  if (!window.Chart) { // CDN blocked: hide the empty box, the latest value still shows
+    canvas.parentElement.style.display = "none";
+    return;
+  }
+  const chart = new Chart(canvas, {
+    type: "line",
+    data: {
+      labels: series.map((p) => fmtDate(p.run.date, false)),
+      datasets: [{ data: series.map((p) => p.v), borderWidth: 2, pointRadius: 2.5,
+                   pointHoverRadius: 5, cubicInterpolationMode: "monotone" }], // never overshoots
+    },
+    options: {
+      maintainAspectRatio: false, animation: false,
+      plugins: { legend: { display: false },
+                 tooltip: { callbacks: { title: (items) => fmtDate(series[items[0].dataIndex].run.date) } } },
+      scales: {
+        x: { ticks: { maxTicksLimit: 6, maxRotation: 0 }, grid: { display: false }, border: {} },
+        y: { ticks: { maxTicksLimit: 4 }, grid: {}, border: {} },
+      },
+      onClick: (_e, items) => {
+        const url = items.length && series[items[0].index].run.run_url;
+        if (url) window.open(url, "_blank", "noopener");
+      },
+    },
+  });
+  CHARTS.push(chart);
+  colourChart(chart);
+}
+
+// Chart colours come from the CSS variables in <style>, also after a light/dark switch.
+const CHARTS = [];
+function colourChart(chart) {
+  const line = css("--line"), muted = css("--muted"), accent = css("--accent");
+  Object.assign(chart.data.datasets[0], { borderColor: accent, backgroundColor: accent,
+                                          pointBorderColor: accent, pointBackgroundColor: accent });
+  chart.options.scales.x.ticks.color = muted;
+  chart.options.scales.y.ticks.color = muted;
+  chart.options.scales.y.grid.color = line;
+  chart.options.scales.x.border.color = line;
+  chart.options.scales.y.border.color = line;
+  chart.update("none");
+}
+matchMedia("(prefers-color-scheme: dark)")
+  .addEventListener("change", () => CHARTS.forEach(colourChart));
+
+const app = document.getElementById("app");
+const runs = (HISTORY && HISTORY.runs) || [];
+if (runs.length) render(app, runs);
+else app.append(el("div", { class: "card empty", text: "No benchmark runs yet." }));
+</script>
+</body>
+</html>

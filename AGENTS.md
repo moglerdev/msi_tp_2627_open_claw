@@ -98,8 +98,10 @@ Never edit `uv.lock` by hand.
 - Automated runs: `.github/workflows/benchmarks.yml` runs every enabled entry of
   `benchmarks/ci.toml` nightly on the self-hosted runner on the GPU host
   (setup: `infra/github-runner/`). Add or change CI benchmarks in `ci.toml`, not in the
-  workflow. Never add a `pull_request` trigger to a workflow that runs on the self-hosted
-  runner — the repo is public.
+  workflow. Its `report` job publishes the status page to the `gh-pages` branch
+  (`scripts/build_report.py`, look in `benchmarks/report/index.html`); a benchmark gets
+  charts by writing `$RESULT_DIR/metrics.json`. Never add a `pull_request` trigger to
+  a workflow that runs on the self-hosted runner — the repo is public.
 
 ## Infrastructure
 

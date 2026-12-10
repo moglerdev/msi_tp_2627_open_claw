@@ -19,12 +19,15 @@ up as its own job with a ✅ or ❌, a short summary and its result files.
 How it works:
 
 ```
-plan job (GitHub cloud)            run job, once per benchmark (GPU server)
-reads benchmarks/ci.toml   ──────► scripts/run_benchmark.py <name>
--> list of enabled names             -> runs the command from ci.toml
-                                     -> benchmarks/results/<name>/<timestamp>/
-                                     -> summary on the run page + downloadable files
+plan job (GitHub cloud)            run job, once per benchmark (GPU server)     report job (GitHub cloud)
+reads benchmarks/ci.toml   ──────► scripts/run_benchmark.py <name>      ──────► scripts/build_report.py
+-> list of enabled names             -> runs the command from ci.toml            -> adds the run to history.json
+                                     -> benchmarks/results/<name>/<timestamp>/   -> rebuilds the status page
+                                     -> summary on the run page + files          -> pushes both to gh-pages
 ```
+
+**Status page:** <https://moglerdev.github.io/msi_tp_2627_open_claw/>, with the status of
+the latest run, a coloured history per benchmark and a chart for every metric. It is public.
 
 The runner on the GPU server is set up once, see
 [`infra/github-runner/README.md`](../infra/github-runner/README.md).
@@ -43,6 +46,10 @@ The runner on the GPU server is set up once, see
 | pass a secret (API key, …) | create it under *Settings → Secrets and variables → Actions*, then add one line to `env:` of the *Run benchmark* step |
 | run one benchmark now | *Actions → Benchmarks → Run workflow*, type its name (empty = all enabled) |
 | see results | open the run, click the benchmark job: summary on top, files under *Artifacts* |
+| see the trend over time | the [status page](https://moglerdev.github.io/msi_tp_2627_open_claw/) |
+| get a chart for a number | write it to `$RESULT_DIR/metrics.json`, see below |
+| change the status page (title, labels, colours) | `CONFIG` and `<style>` at the top of [`report/index.html`](report/index.html) |
+| remove a broken run from the page | delete its entry in `history.json` in the `gh-pages` branch; the next run rebuilds the page |
 
 Every change to `ci.toml` or the workflow goes through a normal PR. Check `ci.toml`
 before pushing:
@@ -56,11 +63,21 @@ uv run --no-project scripts/run_benchmark.py --list
 A benchmark is any shell command. It runs from the repository root and gets:
 
 - `RESULT_DIR`: write your result files here (JSON, Markdown, …). Everything in it is
-  uploaded. `summary.md` in it is also shown on the run page.
+  uploaded. Two names are special:
+  - `summary.md` is shown on the run page.
+  - `metrics.json` holds the numbers for the status page, one chart each:
+    ```json
+    {"decode_tok_s": 22.7, "ttft_s": 0.41, "recall_pct": 89.5}
+    ```
+    Names: letters, digits, `_ . -`. Values: plain numbers. A name ending in `_pct` is
+    shown as "(%)", one ending in `_s` as "(s)". Only runs that passed are charted.
 - the variables from `[env]` in `ci.toml`, e.g. `LLM_BASE_URL`.
 
 Exit code `0` means passed, anything else failed. `scripts/run_benchmark.py` also writes
 `meta.json` (commit, model, runner, duration, status) and `output.log` next to your files.
+The run page lists the metrics it found and warns about entries it had to ignore.
+`benchmarks/pseudonymization/metrics.py` shows how to turn an existing result file into
+`metrics.json`.
 
 Try it locally before adding it to CI; this runs exactly what the GPU server runs:
 
@@ -68,5 +85,5 @@ Try it locally before adding it to CI; this runs exactly what the GPU server run
 uv run --no-project scripts/run_benchmark.py <name>
 ```
 
-> **The repository is public.** Logs, summaries and result files of every run can be read
-> by anyone. Don't print or save hostnames, IP addresses, keys or personal data.
+> **The repository is public.** Logs, summaries, result files and the status page can be
+> read by anyone. Don't print or save hostnames, IP addresses, keys or personal data.
