@@ -44,6 +44,7 @@ Containers need `--device /dev/kfd --device /dev/dri` and the **numeric** group 
 | RAG service | 9110 | multilingual-e5-large embeddings |
 | PII filter (GLiNER2, CPU) | 9111 | `/redact`, `/extract` |
 | Pseudonymization proxy | 9112 | see [pseudonymization-proxy.md](pseudonymization-proxy.md) |
+| GitHub Actions runner | – | LXD container `gh-runner`, sees only :8080 and :9112; see [infra/github-runner](../infra/github-runner/README.md) |
 
 `restart: unless-stopped` does **not** survive a manual `docker stop`: a container stopped
 by hand stays down after a reboot. For "backend dead" symptoms check `docker ps -a` first,
