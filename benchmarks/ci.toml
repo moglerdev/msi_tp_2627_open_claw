@@ -1,0 +1,56 @@
+# Benchmarks that GitHub Actions runs on the GPU server (self-hosted runner).
+#
+# This is the only file you need to edit for day-to-day changes.
+# Workflow: .github/workflows/benchmarks.yml   Docs: benchmarks/README.md
+#
+#   ADD a benchmark      copy a [[benchmark]] block below, change name + command
+#   TURN ONE OFF         enabled = false   (it can still be started by hand)
+#   TRY IT LOCALLY       uv run --no-project scripts/run_benchmark.py <name>
+#   CHECK THIS FILE      uv run --no-project scripts/run_benchmark.py --list
+#
+# Every command runs with bash, from the repository root, and gets:
+#   $RESULT_DIR   folder for your result files: benchmarks/results/<name>/<timestamp>/
+#                 Everything in it is uploaded as a download on the GitHub run page.
+#                 If you write $RESULT_DIR/summary.md, it is shown on the run page.
+#   + all variables from [env] below
+#
+# A benchmark counts as failed when its command exits with a code other than 0,
+# or when it runs longer than timeout_minutes.
+#
+# The repository is PUBLIC: logs, summary.md and result files can be seen by anyone.
+# Never print or save hostnames, IP addresses, keys or personal data.
+
+# Variables for every benchmark. A variable that is already set (GitHub secret,
+# .env file of the runner on the server) wins over the value written here.
+[env]
+LLM_BASE_URL = "http://127.0.0.1:8080/v1"
+
+# ---------------------------------------------------------------------------
+# Fields of a [[benchmark]] block:
+#   name             required  lowercase letters, digits, - and _  (shown in GitHub)
+#   command          required  shell command; use ''' ... ''' for several lines
+#   enabled          optional  true/false, default true
+#   timeout_minutes  optional  default 60
+#   description      optional  one line, shown on the run page
+#   dataset          optional  which data it uses, saved in meta.json
+#   env              optional  extra variables only for this benchmark, e.g.
+#                              env = { PROXY_URL = "http://127.0.0.1:9112" }
+# ---------------------------------------------------------------------------
+
+[[benchmark]]
+name = "llm-smoke"
+description = "Is the LLM server up and answering? (cheap check, runs first)"
+timeout_minutes = 2
+command = 'curl --silent --show-error --fail --max-time 60 --output /dev/null "$LLM_BASE_URL/models"'
+
+[[benchmark]]
+name = "pseudonymization"
+description = "PII detection of the pseudonymization proxy, levels 0-4"
+dataset = "benchmarks/pseudonymization/cases.py"
+timeout_minutes = 30
+command = '''
+uv run --no-project benchmarks/pseudonymization/bench.py \
+  --proxy http://127.0.0.1:9112 \
+  --md "$RESULT_DIR/summary.md" \
+  --json "$RESULT_DIR/result.json"
+'''

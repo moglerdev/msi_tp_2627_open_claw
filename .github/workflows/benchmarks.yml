@@ -1,0 +1,87 @@
+# Runs the benchmarks from benchmarks/ci.toml on the GPU server (self-hosted runner).
+#
+# WHICH benchmarks run and HOW: edit benchmarks/ci.toml, not this file.
+#
+# Things you may want to change in this file:
+#   - WHEN it runs automatically:  "cron" below. Times are UTC! Help: https://crontab.guru
+#   - WHERE it runs:               "runs-on" of the "run" job (labels of the runner)
+#   - SECRETS for benchmarks:      "env" of the "Run benchmark" step
+#
+# Start it by hand: GitHub -> Actions -> Benchmarks -> "Run workflow".
+# Docs: benchmarks/README.md (usage), infra/github-runner/README.md (runner setup)
+
+name: Benchmarks
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # every night at 02:00 UTC (03:00 German winter time)
+  workflow_dispatch:
+    inputs:
+      benchmark:
+        description: "Only this benchmark (name from benchmarks/ci.toml). Empty = all enabled."
+        required: false
+        default: ""
+  # Also run after every merge to main? Remove the "#" on the next three lines.
+  # push:
+  #   branches: [main]
+  #   paths: ["benchmarks/**", "apps/**", "packages/**"]
+
+# Never trigger this workflow on "pull_request": the repo is public and the
+# runner sits on the shared GPU server (see infra/github-runner/README.md).
+
+permissions:
+  contents: read
+
+# Only one benchmark run at a time on the shared GPU server; a new run waits.
+concurrency:
+  group: gpu-benchmarks
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Read benchmarks/ci.toml
+    runs-on: ubuntu-latest
+    outputs:
+      benchmarks: ${{ steps.list.outputs.benchmarks }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - id: list
+        env:
+          ONLY: ${{ inputs.benchmark }}
+        run: uv run --no-project scripts/run_benchmark.py --matrix "$ONLY"
+
+  run:
+    name: ${{ matrix.benchmark }}
+    needs: plan
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 360 # hard limit per benchmark; the real one is timeout_minutes in ci.toml
+    strategy:
+      fail-fast: false # one failing benchmark does not stop the others
+      max-parallel: 1 # one after another, so they don't skew each other's numbers
+      matrix:
+        benchmark: ${{ fromJSON(needs.plan.outputs.benchmarks) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true # datasets keep PDFs etc. in Git LFS
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Run benchmark
+        id: bench
+        env:
+          BENCHMARK: ${{ matrix.benchmark }}
+          # Secrets go here, created under Settings -> Secrets and variables -> Actions.
+          # A secret that does not exist is just empty; ci.toml [env] is used then.
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: uv run --no-project scripts/run_benchmark.py "$BENCHMARK"
+
+      - name: Upload results
+        if: always() && steps.bench.outputs.result_dir != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.benchmark }}
+          path: ${{ steps.bench.outputs.result_dir }}
+          retention-days: 90

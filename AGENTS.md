@@ -20,6 +20,7 @@ Three benchmark dimensions:
 
 ```
 .
+├── .github/workflows/    # CI: benchmarks.yml runs benchmarks/ci.toml on the GPU runner
 ├── apps/                 # Runnable applications (each one a uv workspace member)
 │   └── <app>/
 │       ├── pyproject.toml
@@ -34,7 +35,8 @@ Three benchmark dimensions:
 │   │       ├── inputs/   # Source documents
 │   │       ├── expected/ # Ground truth (answers, extracted text) — same base name as input
 │   │       └── README.md # Source, license, what the dataset tests
-│   └── results/          # Benchmark output — gitignored, never commit
+│   ├── results/          # Benchmark output — gitignored, never commit
+│   └── ci.toml           # Which benchmarks GitHub Actions runs, and how
 ├── scripts/              # Dev/ops helpers (setup, run benchmarks, deploy, serve model)
 ├── infra/                # Server configs: vLLM serve scripts, Hermes config, systemd units
 ├── docs/                 # Design notes, benchmark methodology, reports
@@ -89,6 +91,11 @@ Never edit `uv.lock` by hand.
   base name, and write a `README.md` with source and license. Only add documents we are
   allowed to redistribute — no personal data, no copyrighted course material.
 - Keep datasets small. If a file is > 50 MB, discuss it first.
+- Automated runs: `.github/workflows/benchmarks.yml` runs every enabled entry of
+  `benchmarks/ci.toml` nightly on the self-hosted runner on the GPU host
+  (setup: `infra/github-runner/`). Add or change CI benchmarks in `ci.toml`, not in the
+  workflow. Never add a `pull_request` trigger to a workflow that runs on the self-hosted
+  runner — the repo is public.
 
 ## Infrastructure
 
