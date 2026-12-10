@@ -8,7 +8,9 @@
 Each run writes into benchmarks/results/<name>/<timestamp>/:
     meta.json    what ran, on which commit, how long, passed/failed
     output.log   everything the command printed
-    ...          whatever the benchmark itself writes into $RESULT_DIR
+    ...          whatever the benchmark itself writes into $RESULT_DIR, e.g.
+    summary.md   (optional) shown on the GitHub run page
+    metrics.json (optional) {"name": number, ...}, each number gets a chart on the status page
 
 Standard library only, so it works before `uv sync`.
 """
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import signal
@@ -36,6 +39,9 @@ NAME_RX = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 BENCHMARK_KEYS = {"name", "command", "enabled", "timeout_minutes", "description", "dataset", "env"}
 TOP_LEVEL_KEYS = {"env", "benchmark"}
 EXIT_TIMEOUT = 124
+METRICS_FILE = "metrics.json"
+METRIC_NAME_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+MAX_METRICS = 50
 
 
 class ConfigError(Exception):
@@ -198,6 +204,40 @@ def _build_env(cfg: Config, bench: Benchmark, result_dir: Path) -> dict[str, str
     return env
 
 
+def read_metrics(result_dir: Path) -> tuple[dict[str, float], str]:
+    """Read the optional $RESULT_DIR/metrics.json ({"name": number, ...}).
+
+    Returns the valid metrics and a human-readable problem ("" if none). Also used by
+    scripts/build_report.py, so the run page and the status page agree.
+    """
+    path = result_dir / METRICS_FILE
+    if not path.is_file():
+        return {}, ""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return {}, f"{METRICS_FILE} is not valid JSON: {e}"
+    if not isinstance(data, dict):
+        return {}, f'{METRICS_FILE} must be an object like {{"tokens_per_s": 22.7}}'
+    metrics: dict[str, float] = {}
+    bad: list[str] = []
+    for key, value in data.items():
+        is_number = isinstance(value, int | float) and not isinstance(value, bool)
+        if METRIC_NAME_RX.match(str(key)) and is_number and math.isfinite(value):
+            metrics[str(key)] = value
+        else:
+            bad.append(str(key)[:40])
+    problems = []
+    if bad:
+        problems.append(
+            f"ignored {', '.join(bad)} (names: letters, digits, _ . - ; values: plain numbers)"
+        )
+    if len(metrics) > MAX_METRICS:
+        problems.append(f"only the first {MAX_METRICS} of {len(metrics)} metrics are kept")
+        metrics = dict(list(metrics.items())[:MAX_METRICS])
+    return metrics, "; ".join(problems)
+
+
 def _write_meta(result_dir: Path, meta: RunMeta) -> None:
     text = json.dumps(asdict(meta), indent=2, ensure_ascii=False)
     (result_dir / "meta.json").write_text(text + "\n", encoding="utf-8")
@@ -222,6 +262,13 @@ def _write_summary(result_dir: Path, meta: RunMeta) -> None:
         f"| Result files | download `{meta.benchmark}` under *Artifacts* below |",
         "",
     ]
+    metrics, problem = read_metrics(result_dir)
+    if metrics:
+        lines += ["| Metric | Value |", "|---|---|"]
+        lines += [f"| `{k}` | {v:g} |" for k, v in metrics.items()]
+        lines += [""]
+    if problem:
+        lines += [f"> ⚠️ {METRICS_FILE}: {problem}", ""]
     own = result_dir / "summary.md"
     if own.is_file():
         lines += [own.read_text(encoding="utf-8", errors="replace")]
@@ -322,6 +369,10 @@ def run_benchmark(cfg: Config, name: str) -> int:
     meta.duration_s = round(time.monotonic() - t0, 1)
     _write_meta(result_dir, meta)
     _write_summary(result_dir, meta)
+    _, problem = read_metrics(result_dir)
+    if problem:
+        prefix = "::warning title=metrics.json::" if os.environ.get("GITHUB_ACTIONS") else ""
+        print(f"{prefix}{METRICS_FILE}: {problem}")
     print(f"\n==> {bench.name}: {meta.status} in {meta.duration_s} s (exit code {code})")
     return code
 

@@ -7,6 +7,9 @@
 #   - WHERE it runs:               "runs-on" of the "run" job (labels of the runner)
 #   - SECRETS for benchmarks:      "env" of the "Run benchmark" step
 #
+# Results: each run job shows a summary and uploads its files; the "report" job then
+# updates the status page on GitHub Pages (look: benchmarks/report/index.html).
+#
 # Start it by hand: GitHub -> Actions -> Benchmarks -> "Run workflow".
 # Docs: benchmarks/README.md (usage), infra/github-runner/README.md (runner setup)
 
@@ -85,3 +88,57 @@ jobs:
           name: ${{ matrix.benchmark }}
           path: ${{ steps.bench.outputs.result_dir }}
           retention-days: 90
+
+  # Status page on GitHub Pages: adds this run to history.json in the gh-pages branch
+  # and rebuilds the page from benchmarks/report/index.html (scripts/build_report.py).
+  # Runs in the GitHub cloud, so the GPU runner itself never gets write access.
+  report:
+    name: Publish status page
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success' # also after failed benchmarks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push to the gh-pages branch
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Does the gh-pages branch exist yet?
+        id: pages
+        run: |
+          if git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Get the current page
+        if: steps.pages.outputs.exists == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: site
+
+      - name: Download results of this run
+        uses: actions/download-artifact@v8
+        continue-on-error: true # no results at all is recorded as "error" below
+        with:
+          path: artifacts
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Build page
+        env:
+          EXPECTED: ${{ needs.plan.outputs.benchmarks }}
+        run: >-
+          uv run --no-project scripts/build_report.py
+          --artifacts artifacts --site site --expected "$EXPECTED"
+
+      - name: Publish to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd site
+          [ -d .git ] || git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Benchmark report for run ${GITHUB_RUN_ID}" || { echo "No changes"; exit 0; }
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages

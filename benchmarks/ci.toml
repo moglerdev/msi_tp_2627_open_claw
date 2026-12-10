@@ -12,6 +12,8 @@
 #   $RESULT_DIR   folder for your result files: benchmarks/results/<name>/<timestamp>/
 #                 Everything in it is uploaded as a download on the GitHub run page.
 #                 If you write $RESULT_DIR/summary.md, it is shown on the run page.
+#                 If you write $RESULT_DIR/metrics.json, e.g. {"tokens_per_s": 22.7},
+#                 every number in it gets a chart on the status page (GitHub Pages).
 #   + all variables from [env] below
 #
 # A benchmark counts as failed when its command exits with a code other than 0,
@@ -57,4 +59,6 @@ uv run --no-project benchmarks/pseudonymization/bench.py \
   --proxy http://127.0.0.1:9112 \
   --md "$RESULT_DIR/summary.md" \
   --json "$RESULT_DIR/result.json"
+uv run --no-project benchmarks/pseudonymization/metrics.py \
+  "$RESULT_DIR/result.json" "$RESULT_DIR/metrics.json"
 '''
