@@ -33,6 +33,7 @@ The test inputs are German on purpose: the detector is evaluated on German text.
 """
 import argparse
 import base64
+import csv
 import json
 import os
 import re
@@ -43,15 +44,70 @@ import sys
 import threading
 import time
 import urllib.request
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import TypedDict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-from cases import C  # noqa: E402
 
 PH_RX = re.compile(r"\[([A-Z][A-Z0-9_]*?_\d+)\]")
 LEVELS = {0: "false alarms", 1: "easy", 2: "medium", 3: "structured",
           4: "hard", 5: "transport"}
+CASE_FIELDS = ("id", "level", "cat", "text", "pii_json", "keep_json", "design")
+
+
+class DetectionCase(TypedDict):
+    id: str
+    level: int
+    cat: str
+    text: str
+    pii: list[str]
+    keep: list[str]
+    design: str | None
+
+
+def load_cases(path: str | None = None) -> list[DetectionCase]:
+    """Load and validate detection cases from the benchmark CSV."""
+    path = path or os.path.join(HERE, "testcases", "cases.csv")
+    cases: list[DetectionCase] = []
+    ids: set[str] = set()
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f, delimiter=";")
+        if tuple(reader.fieldnames or ()) != CASE_FIELDS:
+            raise ValueError(f"{path}: expected CSV columns {', '.join(CASE_FIELDS)}")
+        for row in reader:
+            line = reader.line_num
+            try:
+                case_id = row["id"]
+                level = int(row["level"])
+                pii = json.loads(row["pii_json"])
+                keep = json.loads(row["keep_json"])
+            except (KeyError, TypeError, ValueError, json.JSONDecodeError) as e:
+                raise ValueError(f"{path}:{line}: invalid case fields: {e}") from e
+            if not case_id or case_id in ids:
+                raise ValueError(f"{path}:{line}: empty or duplicate case id {case_id!r}")
+            if level not in LEVELS or level == 5:
+                raise ValueError(f"{path}:{line}: invalid detection level {level}")
+            if not isinstance(pii, list) or not all(isinstance(value, str) for value in pii):
+                raise ValueError(f"{path}:{line}: pii_json must be a JSON string array")
+            if not isinstance(keep, list) or not all(isinstance(value, str) for value in keep):
+                raise ValueError(f"{path}:{line}: keep_json must be a JSON string array")
+            if not row["cat"] or row["text"] is None:
+                raise ValueError(f"{path}:{line}: cat and text are required")
+            if None in row:
+                raise ValueError(f"{path}:{line}: unexpected extra CSV fields")
+            ids.add(case_id)
+            case: DetectionCase = {
+                "id": case_id,
+                "level": level,
+                "cat": row["cat"],
+                "text": row["text"],
+                "pii": pii,
+                "keep": keep,
+                "design": row["design"] or None,
+            }
+            cases.append(case)
+    return cases
 
 
 # ------------------------------------------------------------------ Helfer
@@ -174,8 +230,9 @@ def run_detect(proxy, cases, verbose=False):
             _, _, raw = post(proxy + "/pseudonymize", {"text": c["text"]})
             obj = json.loads(raw)
         except Exception as e:  # noqa: BLE001
-            res.append(dict(c, error=str(e), leaks=c["pii"], fps=[], ok=False))
-            print(f"  {c['id']:<22} FEHLER {e}")
+            error = str(e).replace(proxy, "<proxy>")
+            res.append(dict(c, error=error, leaks=c["pii"], fps=[], ok=False))
+            print(f"  {c['id']:<22} FEHLER {error}")
             continue
         dt = time.time() - t0
         out, mapping = obj["text"], obj.get("mapping", {})
@@ -273,7 +330,7 @@ def upstream_view(body):
     return s
 
 
-def e2e_scenarios():
+def e2e_scenarios(cases: list[DetectionCase]):
     pdf_b64 = base64.b64encode(make_pdf(PDF_LINES)).decode()
     png_b64 = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
     S = []
@@ -304,7 +361,7 @@ def e2e_scenarios():
         {"role": "user", "content": "Lies die Kundenliste."},
         {"role": "assistant", "content": None, "tool_calls": [{"id": "t1", "type": "function",
          "function": {"name": "read_file", "arguments": "{\"path\": \"kunden.csv\"}"}}]},
-        {"role": "tool", "tool_call_id": "t1", "content": next(c["text"] for c in C if c["id"] == "3-csv-header")}]},
+        {"role": "tool", "tool_call_id": "t1", "content": next(c["text"] for c in cases if c["id"] == "3-csv-header")}]},
         ["Hartmann", "Brenner", "Yilmaz", "t.brenner@web.de", "hunter2", "DE02 1203"])
     sc("5-multiturn", "consistency", {"messages": [
         {"role": "user", "content": "Lea Vogt zieht nächste Woche um."},
@@ -332,7 +389,7 @@ def e2e_scenarios():
        ["Julia-Hartmann-Lebenslauf"], check="no_file", expect=["not forwarded"])
     sc("5-csv-file-part", "file_attachment",
        att("Werte die Liste aus.", "kunden.csv", "data:text/csv;base64," + base64.b64encode(
-           next(c["text"] for c in C if c["id"] == "3-csv-header").encode()).decode()),
+           next(c["text"] for c in cases if c["id"] == "3-csv-header").encode()).decode()),
        ["Hartmann", "Brenner", "Yilmaz", "t.brenner@web.de", "hunter2", "DE02 1203"],
        check="no_file", expect=["Name;E-Mail;Telefon"])
     sc("5-docx-file-part", "file_attachment",
@@ -370,7 +427,7 @@ def read_response(ctype, raw):
     return out
 
 
-def run_e2e(pii_url):
+def run_e2e(pii_url, cases: list[DetectionCase]):
     cap = Capture()
     port = free_port()
     env = dict(os.environ, PSEUDO_PORT=str(port), PSEUDO_UPSTREAM=f"http://127.0.0.1:{cap.port}",
@@ -381,7 +438,7 @@ def run_e2e(pii_url):
     try:
         if not wait_http(f"http://127.0.0.1:{port}/health"):
             raise RuntimeError("lokaler Proxy startet nicht")
-        for s in e2e_scenarios():
+        for s in e2e_scenarios(cases):
             n0 = len(cap.bodies)
             body = dict(s["body"], model="bench")
             t0 = time.time()
@@ -482,7 +539,7 @@ def print_summary(rows):
 
 def write_md(path, rows, results, meta):
     L = [f"# Pseudo-Proxy-Benchmark {meta['date']}", "",
-         f"Ziel: `{meta['target']}`, Detektor: `{meta['pii']}`", "",
+         f"Ziel: `{meta['target']}`, Modell: `{meta['model_name']}`", "",
          "| Level | Cases | passed | PII found | Recall | False alarms |",
          "|---|---|---|---|---|---|"]
     for r in rows:
@@ -503,7 +560,7 @@ def write_md(path, rows, results, meta):
         if r.get("design") and r["leaks"]:
             det.append(f"*erwartet: {r['design']}*")
         L.append(f"| {r['id']} | {r['cat']} | {res} | {'; '.join(det).replace('|', '\\|')} |")
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
 
 
@@ -516,11 +573,20 @@ def main():
     ap.add_argument("--only", help="regex on case ids")
     ap.add_argument("--level", type=int, action="append", help="only these level(s)")
     ap.add_argument("-v", "--verbose", action="store_true", help="show the pseudonymized text")
-    ap.add_argument("--json")
-    ap.add_argument("--md")
+    ap.add_argument("--json", help="write JSON results to this path")
+    ap.add_argument("--md", help="write Markdown results to this path")
     a = ap.parse_args()
 
-    cases = list(C)
+    repo_root = os.path.abspath(os.path.join(HERE, "..", ".."))
+    git_commit = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=repo_root, text=True
+    ).strip()
+    working_tree_dirty = bool(subprocess.check_output(
+        ["git", "status", "--porcelain"], cwd=repo_root, text=True
+    ).strip())
+
+    all_cases = load_cases()
+    cases = list(all_cases)
     pc = pdf_extract_case()
     if pc:
         cases.append(pc)
@@ -544,24 +610,43 @@ def main():
     results = []
     try:
         if cases and (not a.level or set(a.level) - {5}):
-            print(f"Detection via {target}/pseudonymize, {len(cases)} cases")
+            endpoint = "configured proxy" if a.proxy else target
+            print(f"Detection via {endpoint}/pseudonymize, {len(cases)} cases")
             results += run_detect(target, cases, a.verbose)
     finally:
         if proc:
             proc.terminate()
     if a.e2e or (a.level and 5 in a.level):
         print(f"\nTransport paths (local proxy, capture upstream, detector {a.pii_url})")
-        results += run_e2e(a.pii_url)
+        results += run_e2e(a.pii_url, all_cases)
 
     rows = summary(results)
     print_summary(rows)
-    meta = dict(date=time.strftime("%Y-%m-%d %H:%M"), target=a.proxy or "local (apps/pseudonymization-proxy/proxy.py)",
-                pii=a.pii_url)
+    meta = dict(
+        date=datetime.now().astimezone().isoformat(timespec="seconds"),
+        target="remote proxy" if a.proxy else "local proxy",
+        git_commit=git_commit,
+        working_tree_dirty=working_tree_dirty,
+        model_name="not reported by proxy",
+        server_runtime_version="not reported by proxy",
+        server_flags="not reported by proxy",
+        dataset="benchmarks/pseudonymization/testcases/cases.csv",
+        hardware_host="not recorded",
+    )
+    output_dir = None
+    if not a.json and not a.md:
+        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        output_dir = os.path.join(HERE, "..", "results", timestamp)
+        os.makedirs(output_dir, exist_ok=False)
+        a.json = os.path.join(output_dir, "results.json")
+        a.md = os.path.join(output_dir, "results.md")
     if a.json:
-        with open(a.json, "w") as f:
+        with open(a.json, "w", encoding="utf-8") as f:
             json.dump(dict(meta=meta, summary=rows, results=results), f, ensure_ascii=False, indent=1)
     if a.md:
         write_md(a.md, rows, results, meta)
+    if output_dir:
+        print(f"Results saved to {os.path.relpath(output_dir, repo_root)}")
 
 
 if __name__ == "__main__":

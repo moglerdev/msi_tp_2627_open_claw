@@ -1,6 +1,7 @@
 # Benchmark for the pseudonymization proxy
 
-54 detection cases in five levels plus 9 end-to-end cases. All data is made up,
+53 detection cases across levels 0-4, an optional PDF extraction case, and 14
+end-to-end cases. All data is made up,
 nothing goes to OpenRouter and the audit log stays untouched (`/pseudonymize` writes
 none, the end-to-end part runs with `PSEUDO_AUDIT=0`). The inputs are German on
 purpose: the detector is evaluated on German text.
@@ -13,6 +14,10 @@ purpose: the detector is evaluated on German text.
 | 3 structured | CSV with and without header, JSON, `.env`, YAML, log lines, SQL, Markdown table, vCard, mail thread with headers |
 | 4 hard | obfuscated mail, spelled-out numbers, lowercase, names like Koch/Wolf, international names, typos, code, URL tokens, JWT, private key, quasi-identifiers, PDF text after `pdftotext`, 24k-character document |
 | 5 transport paths | text parts, tool-call arguments, tool result (CSV), multi-turn consistency, `system` role, **PDF as `file` part**, image, reverse mapping in streams and tool calls |
+
+Detection cases for levels 0-4 are loaded from `testcases/cases.csv`, a
+semicolon-delimited UTF-8 file. PII and keep-substrings are stored as JSON arrays
+in `pii_json` and `keep_json`. Level-5 request-body scenarios remain in `bench.py`.
 
 A case counts as a leak as soon as one of its PII substrings is still in the text the
 upstream sees. First and last names are listed separately. For level 5 the raw body is
@@ -33,6 +38,10 @@ checked at the upstream, base64 attachments decoded.
 
 # options: --only REGEX, --level N, -v (show pseudonymized text), --md, --json
 ```
+
+If neither `--md` nor `--json` is supplied, both result files are written to
+`benchmarks/results/<timestamp>/`. Supplying either option overrides that file's
+output path. The default results directory is gitignored.
 
 ## Result 2026-11-19
 
