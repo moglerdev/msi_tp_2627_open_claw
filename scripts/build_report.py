@@ -12,9 +12,8 @@
   --expected   JSON list of the benchmarks that should have run. One without results
                is recorded as "error" (its job failed before the benchmark started).
 
-Everything written here is public. Only names, statuses, durations, the model name,
-numeric metrics and concise failed-testcase explanations are kept; no logs or raw
-outputs. Standard library only.
+Everything written here is public. The failed-case section contains the benchmark's
+recorded input, output and leaked values. Standard library only.
 """
 
 from __future__ import annotations
@@ -55,7 +54,7 @@ def _read_benchmark(folder: Path) -> dict | None:
     metrics, problem = read_metrics(folder)
     if problem:
         print(f"warning: {folder.name}: metrics.json: {problem}")
-    failures: list[dict[str, str]] = []
+    failed_cases: list[dict[str, object]] = []
     try:
         result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -63,23 +62,13 @@ def _read_benchmark(folder: Path) -> dict | None:
     for case in result.get("results", []) if isinstance(result, dict) else []:
         if not isinstance(case, dict) or case.get("ok") is not False:
             continue
-        reasons: list[str] = []
-        leaks = case.get("leaks")
-        if isinstance(leaks, list) and leaks:
-            reasons.append(f"PII leak ({len(leaks)} value(s))")
-        false_positives = case.get("fps")
-        if isinstance(false_positives, list) and false_positives:
-            reasons.append(f"false positive ({len(false_positives)} value(s))")
-        if case.get("roundtrip") is False:
-            reasons.append("reverse mapping differs")
-        if isinstance(case.get("notes"), list) and case["notes"]:
-            reasons.append("additional transport check failed")
-        if case.get("error"):
-            reasons.append("request or benchmark error")
-        failures.append({
+        leaks = case.get("leaks") if isinstance(case.get("leaks"), list) else []
+        failed_cases.append({
             "id": str(case.get("id") or "unknown")[:120],
             "category": str(case.get("cat") or "")[:80],
-            "reason": "; ".join(reasons) or "benchmark reported failure",
+            "input": case.get("text", case.get("input", "")),
+            "output": case.get("out", case.get("output", "")),
+            "leaks": [str(value) for value in leaks],
         })
     return {
         "status": status,
@@ -87,7 +76,7 @@ def _read_benchmark(folder: Path) -> dict | None:
         "model": str(meta.get("model") or "")[:100],
         "started_at": str(meta.get("started_at") or "")[:30],
         "metrics": metrics,
-        "failures": failures[:200],
+        "failed_cases": failed_cases[:200],
     }
 
 
@@ -104,7 +93,7 @@ def build_run(artifacts: Path, expected: list[str], previous: dict | None) -> di
     for name in expected:
         if NAME_RX.match(name) and name not in benchmarks:
             benchmarks[name] = {"status": "error", "duration_s": None, "model": "",
-                                "started_at": "", "metrics": {}, "failures": []}  # fmt: skip
+                                "started_at": "", "metrics": {}, "failed_cases": []}  # fmt: skip
 
     starts = [b["started_at"] for b in benchmarks.values() if b.get("started_at")]
     server, repo = os.environ.get("GITHUB_SERVER_URL", ""), os.environ.get("GITHUB_REPOSITORY", "")
