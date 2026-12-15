@@ -15,9 +15,12 @@ purpose: the detector is evaluated on German text.
 | 4 hard | obfuscated mail, spelled-out numbers, lowercase, names like Koch/Wolf, international names, typos, code, URL tokens, JWT, private key, quasi-identifiers, PDF text after `pdftotext`, 24k-character document |
 | 5 transport paths | text parts, tool-call arguments, tool result (CSV), multi-turn consistency, `system` role, **PDF as `file` part**, image, reverse mapping in streams and tool calls |
 
-Detection cases for levels 0-4 are loaded from `testcases/cases.csv`, a
-semicolon-delimited UTF-8 file. PII and keep-substrings are stored as JSON arrays
-in `pii_json` and `keep_json`. Level-5 request-body scenarios remain in `bench.py`.
+Detection cases for levels 0-4 are loaded from four semicolon-delimited UTF-8 files
+under `testcases/`, split by severity: `easy.csv` (false alarms and easy cases),
+`medium.csv`, `structured.csv` and `hard.csv`. PII and keep-substrings are stored as
+JSON arrays in `pii_json` and `keep_json`. The additional anonymization cases are
+normalized into the same schema with `ext-TC...` IDs. Level-5 request-body scenarios
+remain in `bench.py`.
 
 A case counts as a leak as soon as one of its PII substrings is still in the text the
 upstream sees. First and last names are listed separately. For level 5 the raw body is

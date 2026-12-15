@@ -54,6 +54,7 @@ PH_RX = re.compile(r"\[([A-Z][A-Z0-9_]*?_\d+)\]")
 LEVELS = {0: "false alarms", 1: "easy", 2: "medium", 3: "structured",
           4: "hard", 5: "transport"}
 CASE_FIELDS = ("id", "level", "cat", "text", "pii_json", "keep_json", "design")
+CASE_FILES = ("easy.csv", "medium.csv", "structured.csv", "hard.csv")
 
 
 class DetectionCase(TypedDict):
@@ -67,46 +68,47 @@ class DetectionCase(TypedDict):
 
 
 def load_cases(path: str | None = None) -> list[DetectionCase]:
-    """Load and validate detection cases from the benchmark CSV."""
-    path = path or os.path.join(HERE, "testcases", "cases.csv")
+    """Load and validate detection cases from the severity-split CSV files."""
+    paths = [path] if path else [os.path.join(HERE, "testcases", name) for name in CASE_FILES]
     cases: list[DetectionCase] = []
     ids: set[str] = set()
-    with open(path, newline="", encoding="utf-8-sig") as f:
-        reader = csv.DictReader(f, delimiter=";")
-        if tuple(reader.fieldnames or ()) != CASE_FIELDS:
-            raise ValueError(f"{path}: expected CSV columns {', '.join(CASE_FIELDS)}")
-        for row in reader:
-            line = reader.line_num
-            try:
-                case_id = row["id"]
-                level = int(row["level"])
-                pii = json.loads(row["pii_json"])
-                keep = json.loads(row["keep_json"])
-            except (KeyError, TypeError, ValueError, json.JSONDecodeError) as e:
-                raise ValueError(f"{path}:{line}: invalid case fields: {e}") from e
-            if not case_id or case_id in ids:
-                raise ValueError(f"{path}:{line}: empty or duplicate case id {case_id!r}")
-            if level not in LEVELS or level == 5:
-                raise ValueError(f"{path}:{line}: invalid detection level {level}")
-            if not isinstance(pii, list) or not all(isinstance(value, str) for value in pii):
-                raise ValueError(f"{path}:{line}: pii_json must be a JSON string array")
-            if not isinstance(keep, list) or not all(isinstance(value, str) for value in keep):
-                raise ValueError(f"{path}:{line}: keep_json must be a JSON string array")
-            if not row["cat"] or row["text"] is None:
-                raise ValueError(f"{path}:{line}: cat and text are required")
-            if None in row:
-                raise ValueError(f"{path}:{line}: unexpected extra CSV fields")
-            ids.add(case_id)
-            case: DetectionCase = {
-                "id": case_id,
-                "level": level,
-                "cat": row["cat"],
-                "text": row["text"],
-                "pii": pii,
-                "keep": keep,
-                "design": row["design"] or None,
-            }
-            cases.append(case)
+    for path in paths:
+        with open(path, newline="", encoding="utf-8-sig") as f:
+            reader = csv.DictReader(f, delimiter=";")
+            if tuple(reader.fieldnames or ()) != CASE_FIELDS:
+                raise ValueError(f"{path}: expected CSV columns {', '.join(CASE_FIELDS)}")
+            for row in reader:
+                line = reader.line_num
+                try:
+                    case_id = row["id"]
+                    level = int(row["level"])
+                    pii = json.loads(row["pii_json"])
+                    keep = json.loads(row["keep_json"])
+                except (KeyError, TypeError, ValueError, json.JSONDecodeError) as e:
+                    raise ValueError(f"{path}:{line}: invalid case fields: {e}") from e
+                if not case_id or case_id in ids:
+                    raise ValueError(f"{path}:{line}: empty or duplicate case id {case_id!r}")
+                if level not in LEVELS or level == 5:
+                    raise ValueError(f"{path}:{line}: invalid detection level {level}")
+                if not isinstance(pii, list) or not all(isinstance(value, str) for value in pii):
+                    raise ValueError(f"{path}:{line}: pii_json must be a JSON string array")
+                if not isinstance(keep, list) or not all(isinstance(value, str) for value in keep):
+                    raise ValueError(f"{path}:{line}: keep_json must be a JSON string array")
+                if not row["cat"] or row["text"] is None:
+                    raise ValueError(f"{path}:{line}: cat and text are required")
+                if None in row:
+                    raise ValueError(f"{path}:{line}: unexpected extra CSV fields")
+                ids.add(case_id)
+                case: DetectionCase = {
+                    "id": case_id,
+                    "level": level,
+                    "cat": row["cat"],
+                    "text": row["text"],
+                    "pii": pii,
+                    "keep": keep,
+                    "design": row["design"] or None,
+                }
+                cases.append(case)
     return cases
 
 
