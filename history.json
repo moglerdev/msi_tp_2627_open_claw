@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-14T16:45:06+00:00",
+ "updated": "2026-12-15T15:02:17+00:00",
  "runs": [
   {
    "run_id": "48555406652",
@@ -197,6 +197,182 @@
       "recall_level_3_pct": 89.9,
       "recall_level_4_pct": 88.4
      }
+    }
+   }
+  },
+  {
+   "run_id": "49570255994",
+   "run_attempt": 1,
+   "run_url": "https://github.com/moglerdev/msi_tp_2627_open_claw/actions/runs/49570255994",
+   "date": "2026-12-15T15:01:31+00:00",
+   "commit": "2e5579e99a72fc80b5c37199b362566498055218",
+   "event": "push",
+   "benchmarks": {
+    "llm-smoke": {
+     "status": "passed",
+     "duration_s": 0.0,
+     "model": "",
+     "started_at": "2026-12-15T15:01:31+00:00",
+     "metrics": {},
+     "failures": []
+    },
+    "pseudonymization": {
+     "status": "passed",
+     "duration_s": 13.9,
+     "model": "",
+     "started_at": "2026-12-15T15:01:43+00:00",
+     "metrics": {
+      "recall_pct": 88.6,
+      "cases_passed_pct": 81.7,
+      "false_alarms": 6,
+      "seconds": 13.8,
+      "recall_level_1_pct": 89.0,
+      "recall_level_2_pct": 86.3,
+      "recall_level_3_pct": 89.9,
+      "recall_level_4_pct": 88.4
+     },
+     "failures": [
+      {
+       "id": "0-fp-numbers",
+       "category": "false_positive",
+       "reason": "false positive (3 value(s))"
+      },
+      {
+       "id": "0-fp-versions",
+       "category": "false_positive",
+       "reason": "false positive (3 value(s))"
+      },
+      {
+       "id": "ext-TC050",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC052",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC057",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC058",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC061",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC062",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC064",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC069",
+       "category": "address",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC073",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC075",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC076",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC080",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "2-health",
+       "category": "health",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "2-kfz",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "2-svnr",
+       "category": "gov_id",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC086",
+       "category": "mixed",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC089",
+       "category": "mixed",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "ext-TC090",
+       "category": "mixed",
+       "reason": "PII leak (2 value(s))"
+      },
+      {
+       "id": "3-csv-noheader",
+       "category": "csv",
+       "reason": "PII leak (3 value(s))"
+      },
+      {
+       "id": "3-json",
+       "category": "json",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "3-mail-thread",
+       "category": "email_thread",
+       "reason": "PII leak (2 value(s))"
+      },
+      {
+       "id": "3-vcard",
+       "category": "vcard",
+       "reason": "PII leak (2 value(s))"
+      },
+      {
+       "id": "4-phone-spaced",
+       "category": "phone",
+       "reason": "PII leak (2 value(s))"
+      },
+      {
+       "id": "4-privkey",
+       "category": "secret",
+       "reason": "PII leak (2 value(s))"
+      },
+      {
+       "id": "4-quasi",
+       "category": "quasi_identifier",
+       "reason": "PII leak (1 value(s))"
+      },
+      {
+       "id": "4-url-token",
+       "category": "secret",
+       "reason": "PII leak (3 value(s))"
+      }
+     ]
     }
    }
   }
