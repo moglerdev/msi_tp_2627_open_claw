@@ -53,6 +53,14 @@
   .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
   .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .run-card { margin-bottom: 12px; }
+  .run-card header { margin: 0 0 12px; }
+  .run-results { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .run-result { display: block; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .run-result:hover { border-color: var(--accent); text-decoration: none; }
+  .run-result .name { font-weight: 600; overflow-wrap: anywhere; }
+  .run-result .facts { margin-top: 4px; }
+  .back { margin-bottom: 18px; font-size: 13px; }
   .card .name { font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; }
   .card .facts { color: var(--muted); font-size: 13px; }
   .failed-case { margin-bottom: 12px; }
@@ -132,9 +140,12 @@ function highlighted(text, leaks) {
   return fragment;
 }
 
-function failedCasesSection(runs) {
+function failedCasesSection(runs, benchmarkName) {
   const latest = runs[runs.length - 1];
-  const cases = Object.entries(latest.benchmarks).flatMap(([benchmark, data]) =>
+  const entries = benchmarkName
+    ? [[benchmarkName, latest.benchmarks[benchmarkName] || {}]]
+    : Object.entries(latest.benchmarks);
+  const cases = entries.flatMap(([benchmark, data]) =>
     (data.failed_cases || []).map((failed) => ({ benchmark, ...failed })));
   const section = el("div", { class: "card" });
   if (!cases.length) {
@@ -188,19 +199,67 @@ function pill(status) {
   return el("span", { class: `pill ${statusClass(status)}`, text: STATUS_TEXT[status] || status });
 }
 
-function render(app, runs) {
-  const latest = runs[runs.length - 1];
-  const names = [...new Set(runs.flatMap((r) => Object.keys(r.benchmarks)))].sort();
-  const workflowUrl = `${CONFIG.repoUrl}/actions/workflows/${CONFIG.workflowFile}`;
+function detailHref(name) {
+  return `#benchmark=${encodeURIComponent(name)}`;
+}
 
-  // Header with overall status of the latest run
-  const results = Object.values(latest.benchmarks);
+function overallFor(run) {
+  const results = Object.values(run.benchmarks);
   const bad = results.filter((b) => b.status !== "passed").length;
-  const overall = bad === 0 ? ["passed", "All benchmarks passing"]
-                            : ["failed", `${bad} of ${results.length} failing`];
+  return bad === 0 ? ["passed", "All benchmarks passing"]
+                   : ["failed", `${bad} of ${results.length} failing`];
+}
+
+function renderOverview(app, runs) {
+  const latest = runs[runs.length - 1];
+  const workflowUrl = `${CONFIG.repoUrl}/actions/workflows/${CONFIG.workflowFile}`;
+  const overall = overallFor(latest);
   app.append(el("header", {},
     el("div", {},
       el("h1", { text: CONFIG.title }),
+      el("div", { class: "muted" },
+        document.createTextNode(`${runs.length} main runs · `),
+        el("a", { href: workflowUrl, text: "GitHub Actions" }))),
+    el("div", { class: "overall" },
+      el("span", { class: `dot ${statusClass(overall[0])}` }),
+      document.createTextNode(overall[1]))));
+  app.append(el("h2", { text: "Main runs" }));
+  for (const run of [...runs].reverse()) {
+    const status = overallFor(run);
+    const results = el("div", { class: "run-results" });
+    for (const [name, benchmark] of Object.entries(run.benchmarks).sort()) {
+      const failures = (benchmark.failed_cases || []).length;
+      results.append(el("a", { class: "run-result", href: detailHref(name) },
+        el("div", { class: "name", text: name }),
+        pill(benchmark.status),
+        el("div", { class: "facts", text: `Duration ${fmtDuration(benchmark.duration_s)}` }),
+        failures ? el("div", { class: "facts", text: `${failures} failed testcase(s)` }) : null));
+    }
+    app.append(el("section", { class: "card run-card" },
+      el("header", {},
+        el("div", { class: "name", text: `Run ${fmtDate(run.date)}` }),
+        el("div", { class: "overall" },
+          el("span", { class: `dot ${statusClass(status[0])}` }),
+          document.createTextNode(status[1]))),
+      results));
+  }
+  app.append(el("footer", {}, document.createTextNode(`Page updated ${fmtDate(HISTORY.updated)}.`)));
+}
+
+function renderDetail(app, runs, detailName) {
+  const latest = runs[runs.length - 1];
+  const names = [detailName];
+  const workflowUrl = `${CONFIG.repoUrl}/actions/workflows/${CONFIG.workflowFile}`;
+
+  // Header with overall status of the latest run
+  const results = latest.benchmarks[detailName] ? [latest.benchmarks[detailName]] : [];
+  const overall = results.length
+    ? overallFor({ benchmarks: { [detailName]: results[0] } })
+    : ["none", "No result in latest run"];
+  app.append(el("header", {},
+    el("div", {},
+      el("div", { class: "back" }, el("a", { href: "#", text: "← All main runs" })),
+      el("h1", { text: `${CONFIG.title} · ${detailName}` }),
       el("div", { class: "muted" },
         document.createTextNode(`Last run ${fmtDate(latest.date)} · ${runs.length} runs · `),
         el("a", { href: workflowUrl, text: "GitHub Actions" }))),
@@ -212,6 +271,7 @@ function render(app, runs) {
   app.append(el("h2", { text: "Latest run" }));
   const cards = el("div", { class: "grid" });
   for (const name of Object.keys(latest.benchmarks).sort()) {
+    if (name !== detailName) continue;
     const b = latest.benchmarks[name];
     cards.append(el("div", { class: "card" },
       el("div", { class: "name", text: name }),
@@ -269,7 +329,7 @@ function render(app, runs) {
 
   // Failed testcases are the final content section on the page.
   app.append(el("h2", { text: "Failed testcases" }));
-  app.append(failedCasesSection(runs));
+  app.append(failedCasesSection(runs, detailName));
 
   app.append(el("footer", {},
     document.createTextNode("Add a chart: let your benchmark write numbers to $RESULT_DIR/metrics.json, see "),
@@ -325,8 +385,26 @@ matchMedia("(prefers-color-scheme: dark)")
 
 const app = document.getElementById("app");
 const runs = (HISTORY && HISTORY.runs) || [];
-if (runs.length) render(app, runs);
-else app.append(el("div", { class: "card empty", text: "No benchmark runs yet." }));
+function route() {
+  app.replaceChildren();
+  if (!runs.length) {
+    app.append(el("div", { class: "card empty", text: "No benchmark runs yet." }));
+    return;
+  }
+  const prefix = "#benchmark=";
+  const hash = window.location.hash;
+  if (hash.startsWith(prefix)) {
+    const name = decodeURIComponent(hash.slice(prefix.length));
+    const known = runs.some((run) => Object.hasOwn(run.benchmarks, name));
+    if (known) {
+      renderDetail(app, runs, name);
+      return;
+    }
+  }
+  renderOverview(app, runs);
+}
+window.addEventListener("hashchange", route);
+route();
 </script>
 </body>
 </html>

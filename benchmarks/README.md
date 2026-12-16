@@ -27,8 +27,9 @@ reads benchmarks/ci.toml   ──────► scripts/run_benchmark.py <name>
                                      -> summary on the run page + files          -> pushes both to gh-pages
 ```
 
-**Status page:** <https://moglerdev.github.io/msi_tp_2627_open_claw/>, with the status of
-the latest run, a coloured history per benchmark and a chart for every metric. It is public.
+**Status page:** <https://moglerdev.github.io/msi_tp_2627_open_claw/>, with the main runs and
+their results on the start page. Click a benchmark result to open its detailed history,
+metrics and failed testcases. It is public.
 The `report` job only fills the `gh-pages` branch; serving it needs GitHub Pages switched on
 once (*Settings → Pages → Deploy from a branch → `gh-pages`, `/ (root)`*, or
 `gh api -X POST repos/<owner>/<repo>/pages -f 'source[branch]=gh-pages' -f 'source[path]=/'`).
@@ -45,7 +46,7 @@ The runner on the GPU server is set up once, see
 | turn a benchmark off | `enabled = false` in its block |
 | give it more time | `timeout_minutes = 90` in its block |
 | change the LLM endpoint | `LLM_BASE_URL` under `[env]` in `ci.toml` |
-| use another service on the GPU server | forward its port into the runner container first ([runner setup, 2.1](../infra/github-runner/README.md#21-on-the-gpu-server-as-an-admin)); only 8080 and 9112 are forwarded now |
+| use another service on the GPU server | forward its port into the runner container first ([runner setup, 2.1](../infra/github-runner/README.md#21-on-the-gpu-server-as-an-admin)); the threshold benchmarks need port 9111 for the PII service |
 | change when it runs | `cron` in `.github/workflows/benchmarks.yml` (UTC, see [crontab.guru](https://crontab.guru)) |
 | change which merges to `main` start a run | `paths` under `push:` in the workflow (now: `benchmarks/`, `apps/`, `packages/`, the runner script, the workflow) |
 | pass a secret (API key, …) | create it under *Settings → Secrets and variables → Actions*, then add one line to `env:` of the *Run benchmark* step |

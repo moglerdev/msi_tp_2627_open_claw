@@ -14,10 +14,10 @@ user on the host) and only sees the host ports that are forwarded to it.
 
 ```
 GPU server (<gpu-host>)
-├── llama-server :8080, proxy :9112, … (Docker / native, unchanged)
+├── llama-server :8080, PII service :9111, … (Docker / native, unchanged)
 └── LXD container gh-runner
     ├── user "runner" → GitHub Actions runner (systemd service)
-    └── 127.0.0.1:8080, :9112  ── proxy devices ──► the same ports on the host
+    └── 127.0.0.1:8080, :9111  ── proxy devices ──► the same ports on the host
 ```
 
 ## 1. Before you start: security (public repo!)
@@ -73,7 +73,7 @@ forward the host services the benchmarks need. Inside the container they appear 
 ```bash
 sudo lxc launch ubuntu:24.04 gh-runner -c boot.autostart=true -c limits.memory=4GiB
 sudo lxc config device add gh-runner llm   proxy bind=container listen=tcp:127.0.0.1:8080 connect=tcp:127.0.0.1:8080
-sudo lxc config device add gh-runner pseudo proxy bind=container listen=tcp:127.0.0.1:9112 connect=tcp:127.0.0.1:9112
+sudo lxc config device add gh-runner pii   proxy bind=container listen=tcp:127.0.0.1:9111 connect=tcp:127.0.0.1:9111
 ```
 
 A new benchmark needs another service? Forward its port the same way (one device per
