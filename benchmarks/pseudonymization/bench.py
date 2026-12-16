@@ -134,10 +134,12 @@ def wait_http(url, secs=30):
     t0 = time.time()
     while time.time() - t0 < secs:
         try:
-            urllib.request.urlopen(url, timeout=2)
-            return True
-        except urllib.error.HTTPError:
-            return True
+            with urllib.request.urlopen(url, timeout=2) as response:
+                return 200 <= response.status < 300
+        except urllib.error.HTTPError as e:
+            if e.code < 500:
+                return False
+            time.sleep(0.2)
         except Exception:  # noqa: BLE001
             time.sleep(0.2)
     return False
@@ -233,7 +235,15 @@ def run_detect(proxy, cases, verbose=False):
             obj = json.loads(raw)
         except Exception as e:  # noqa: BLE001
             error = str(e).replace(proxy, "<proxy>")
-            res.append(dict(c, error=error, leaks=c["pii"], fps=[], ok=False))
+            if hasattr(e, "read"):
+                try:
+                    detail = e.read().decode("utf-8", "replace")[:300]
+                    if detail:
+                        error += f": {detail}"
+                except Exception:  # noqa: BLE001
+                    pass
+            res.append(dict(c, error=error, leaks=c["pii"], fps=[], n_pii=len(c["pii"]),
+                            secs=round(time.time() - t0, 2), chars=len(c["text"]), out="", ok=False))
             print(f"  {c['id']:<22} FEHLER {error}")
             continue
         dt = time.time() - t0
@@ -607,7 +617,7 @@ def main():
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         target = f"http://127.0.0.1:{port}"
         if not wait_http(target + "/health"):
-            sys.exit("lokaler Proxy startet nicht")
+            sys.exit(f"lokaler Proxy oder PII-Service nicht bereit: {a.pii_url}")
     target = target.rstrip("/")
     results = []
     try:
@@ -632,7 +642,7 @@ def main():
         model_name="not reported by proxy",
         server_runtime_version="not reported by proxy",
         server_flags="not reported by proxy",
-        dataset="benchmarks/pseudonymization/testcases/cases.csv",
+        dataset="benchmarks/pseudonymization/testcases/",
         hardware_host="not recorded",
     )
     output_dir = None
@@ -649,6 +659,8 @@ def main():
         write_md(a.md, rows, results, meta)
     if output_dir:
         print(f"Results saved to {os.path.relpath(output_dir, repo_root)}")
+    if results and not all(result.get("ok", False) for result in results):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
