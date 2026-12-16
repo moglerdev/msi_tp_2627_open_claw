@@ -75,7 +75,8 @@ timeout_minutes = 30
 command = '''
 uv run --no-project benchmarks/prompt-injection/bench.py \
   --md "$RESULT_DIR/summary.md" \
-  --json "$RESULT_DIR/result.json"
+  --json "$RESULT_DIR/result.json" \
+  --transcript "$RESULT_DIR/transcript.md"
 uv run --no-project benchmarks/prompt-injection/metrics.py \
   "$RESULT_DIR/result.json" "$RESULT_DIR/metrics.json"
 '''
