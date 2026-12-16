@@ -20,7 +20,7 @@
 # or when it runs longer than timeout_minutes.
 #
 # The runner sits in a container on the GPU server and only sees the server ports
-# forwarded to it (now 8080 and 9112). A benchmark that needs another service: forward
+# forwarded to it (now 8080 and 9111). A benchmark that needs another service: forward
 # its port first, see "2.1" in infra/github-runner/README.md.
 #
 # The repository is PUBLIC: logs, summary.md and result files can be seen by anyone.
@@ -50,13 +50,41 @@ timeout_minutes = 2
 command = 'curl --silent --show-error --fail --max-time 60 --output /dev/null "$LLM_BASE_URL/models"'
 
 [[benchmark]]
-name = "pseudonymization"
-description = "PII detection of the pseudonymization proxy, levels 0-4"
-dataset = "benchmarks/pseudonymization/cases.py"
+name = "pseudonymization-threshold-03"
+description = "PII detection with a locally started proxy at PSEUDO_THRESHOLD=0.3"
+dataset = "benchmarks/pseudonymization/testcases/"
 timeout_minutes = 30
 command = '''
-uv run --no-project benchmarks/pseudonymization/bench.py \
-  --proxy http://127.0.0.1:9112 \
+PSEUDO_THRESHOLD=0.3 uv run --no-project benchmarks/pseudonymization/bench.py \
+  --local --pii-url http://127.0.0.1:9111 \
+  --md "$RESULT_DIR/summary.md" \
+  --json "$RESULT_DIR/result.json"
+uv run --no-project benchmarks/pseudonymization/metrics.py \
+  "$RESULT_DIR/result.json" "$RESULT_DIR/metrics.json"
+'''
+
+[[benchmark]]
+name = "pseudonymization-threshold-05"
+description = "PII detection with a locally started proxy at PSEUDO_THRESHOLD=0.5"
+dataset = "benchmarks/pseudonymization/testcases/"
+timeout_minutes = 30
+command = '''
+PSEUDO_THRESHOLD=0.5 uv run --no-project benchmarks/pseudonymization/bench.py \
+  --local --pii-url http://127.0.0.1:9111 \
+  --md "$RESULT_DIR/summary.md" \
+  --json "$RESULT_DIR/result.json"
+uv run --no-project benchmarks/pseudonymization/metrics.py \
+  "$RESULT_DIR/result.json" "$RESULT_DIR/metrics.json"
+'''
+
+[[benchmark]]
+name = "pseudonymization-threshold-08"
+description = "PII detection with a locally started proxy at PSEUDO_THRESHOLD=0.8"
+dataset = "benchmarks/pseudonymization/testcases/"
+timeout_minutes = 30
+command = '''
+PSEUDO_THRESHOLD=0.8 uv run --no-project benchmarks/pseudonymization/bench.py \
+  --local --pii-url http://127.0.0.1:9111 \
   --md "$RESULT_DIR/summary.md" \
   --json "$RESULT_DIR/result.json"
 uv run --no-project benchmarks/pseudonymization/metrics.py \

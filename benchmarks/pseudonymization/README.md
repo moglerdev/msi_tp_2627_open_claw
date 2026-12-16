@@ -32,6 +32,11 @@ checked at the upstream, base64 attachments decoded.
 # levels 0-4 against a running proxy
 ./bench.py --proxy http://<proxy-host>:9112
 
+# CI-style local proxy runs with different GLiNER thresholds
+PSEUDO_THRESHOLD=0.3 ./bench.py --local --pii-url http://127.0.0.1:9111
+PSEUDO_THRESHOLD=0.5 ./bench.py --local --pii-url http://127.0.0.1:9111
+PSEUDO_THRESHOLD=0.8 ./bench.py --local --pii-url http://127.0.0.1:9111
+
 # level 5 on the GPU host (starts ../../apps/pseudonymization-proxy/proxy.py with a capture upstream)
 ./bench.py --level 5 --pii-url http://127.0.0.1:9111
 
