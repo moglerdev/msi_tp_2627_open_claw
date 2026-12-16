@@ -6,6 +6,7 @@
 | `datasets/`   | Test documents (txt, pdf, …) with ground truth             |
 | `results/`    | Run output (JSON/JSONL) — gitignored, never commit         |
 | `ci.toml`     | Which benchmarks GitHub Actions runs on the GPU server     |
+| [`prompt-injection/`](prompt-injection/README.md) | Whether `daten-test` reveals a confidential file. Runs on the Hermes host; disabled in the GPU workflow. |
 
 Rules for suites, results and datasets: see [AGENTS.md](../AGENTS.md#benchmarks).
 
