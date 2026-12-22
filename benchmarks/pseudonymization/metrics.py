@@ -28,6 +28,7 @@ def metrics(result: dict) -> dict[str, float]:
     out: dict[str, float | None] = {
         "recall_pct": _pct(sum(r["caught"] for r in rows), sum(r["pii"] for r in rows)),
         "cases_passed_pct": _pct(sum(r["passed"] for r in rows), sum(r["cases"] for r in rows)),
+        "cases_passed": sum(r["passed"] for r in rows),
         "false_alarms": sum(r["fps"] for r in rows),
         "seconds": round(sum(r["secs"] for r in rows), 1),
     }

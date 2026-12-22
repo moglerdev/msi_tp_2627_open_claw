@@ -2,8 +2,8 @@
 """Run the benchmarks listed in benchmarks/ci.toml, locally or in GitHub Actions.
 
     uv run --no-project scripts/run_benchmark.py --list           # check config, list all
-    uv run --no-project scripts/run_benchmark.py <name>           # run one, exactly like CI
-    uv run --no-project scripts/run_benchmark.py --matrix [name]  # CI only: job matrix
+    uv run --no-project scripts/run_benchmark.py <name>           # run a suite or one job
+    uv run --no-project scripts/run_benchmark.py --matrix [name]  # CI: suite/job matrix
 
 Each run writes into benchmarks/results/<name>/<timestamp>/:
     meta.json    what ran, on which commit, how long, passed/failed
@@ -18,6 +18,7 @@ Standard library only, so it works before `uv sync`.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -36,7 +37,19 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = ROOT / "benchmarks" / "ci.toml"
 RESULTS = ROOT / "benchmarks" / "results"
 NAME_RX = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
-BENCHMARK_KEYS = {"name", "command", "enabled", "timeout_minutes", "description", "dataset", "env"}
+VARIANT_ID_RX = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+BACKENDS = {"service", "gliner2", "gliner"}
+BENCHMARK_KEYS = {
+    "name",
+    "command",
+    "enabled",
+    "timeout_minutes",
+    "description",
+    "dataset",
+    "env",
+    "variant",
+}
+VARIANT_KEYS = {"id", "model", "backend", "thresholds"}
 TOP_LEVEL_KEYS = {"env", "benchmark"}
 EXIT_TIMEOUT = 124
 METRICS_FILE = "metrics.json"
@@ -51,12 +64,24 @@ class ConfigError(Exception):
 @dataclass
 class Benchmark:
     name: str
+    suite: str
     command: str
     enabled: bool = True
     timeout_minutes: int = 60
     description: str = ""
     dataset: str = ""
     env: dict[str, str] = field(default_factory=dict)
+    model: str = ""
+    backend: str = ""
+    settings: dict[str, int | float] = field(default_factory=dict)
+
+
+@dataclass
+class Variant:
+    id: str
+    model: str
+    backend: str
+    thresholds: list[float]
 
 
 @dataclass
@@ -64,10 +89,13 @@ class Config:
     env: dict[str, str]
     benchmarks: list[Benchmark]
 
-    def get(self, name: str) -> Benchmark:
-        for b in self.benchmarks:
-            if b.name == name:
-                return b
+    def get_all(self, name: str) -> list[Benchmark]:
+        exact = [b for b in self.benchmarks if b.name == name]
+        if exact:
+            return exact
+        suite = [b for b in self.benchmarks if b.suite == name]
+        if suite:
+            return suite
         known = ", ".join(b.name for b in self.benchmarks) or "(none)"
         raise ConfigError(f"no benchmark named {name!r} in the config. Known: {known}")
 
@@ -75,8 +103,10 @@ class Config:
 @dataclass
 class RunMeta:
     benchmark: str
+    suite: str
     description: str
     dataset: str
+    cases_hash: str
     command: str
     status: str  # running | passed | failed | timeout
     exit_code: int | None
@@ -84,6 +114,8 @@ class RunMeta:
     duration_s: float | None
     git_commit: str
     git_ref: str
+    backend: str
+    settings: dict[str, int | float]
     model: str
     runner: str
     run_url: str
@@ -103,7 +135,7 @@ def _env_table(value: object, where: str) -> dict[str, str]:
     return out
 
 
-def _benchmark(raw: object, index: int) -> Benchmark:
+def _benchmark(raw: object, index: int) -> Benchmark | list[Benchmark]:
     where = f"[[benchmark]] #{index}"
     if not isinstance(raw, dict):
         raise ConfigError(f"{where}: not a table")
@@ -129,8 +161,9 @@ def _benchmark(raw: object, index: int) -> Benchmark:
     for key in ("description", "dataset"):
         if not isinstance(raw.get(key, ""), str):
             raise ConfigError(f"{where}: {key} must be text in quotes")
-    return Benchmark(
+    base = Benchmark(
         name=name,
+        suite=name,
         command=command.strip(),
         enabled=enabled,
         timeout_minutes=timeout,
@@ -138,6 +171,81 @@ def _benchmark(raw: object, index: int) -> Benchmark:
         dataset=raw.get("dataset", ""),
         env=_env_table(raw.get("env", {}), where),
     )
+    raw_variants = raw.get("variant", [])
+    if not isinstance(raw_variants, list):
+        raise ConfigError(f"{where}: use [[benchmark.variant]] blocks")
+    if not raw_variants:
+        return base
+
+    variants: list[Variant] = []
+    seen_ids: set[str] = set()
+    for variant_index, item in enumerate(raw_variants, start=1):
+        variant_where = f"{where}.variant #{variant_index}"
+        if not isinstance(item, dict):
+            raise ConfigError(f"{variant_where}: not a table")
+        unknown_variant = set(item) - VARIANT_KEYS
+        if unknown_variant:
+            raise ConfigError(
+                f"{variant_where}: unknown field(s) {', '.join(sorted(unknown_variant))}. "
+                f"Allowed: {', '.join(sorted(VARIANT_KEYS))}"
+            )
+        variant_id = item.get("id")
+        if not isinstance(variant_id, str) or not VARIANT_ID_RX.fullmatch(variant_id):
+            raise ConfigError(f"{variant_where}: id must use lowercase letters, digits, - or _")
+        if variant_id in seen_ids:
+            raise ConfigError(f"{variant_where}: variant id {variant_id!r} is used twice")
+        seen_ids.add(variant_id)
+        model = item.get("model")
+        if not isinstance(model, str) or not model.strip():
+            raise ConfigError(f"{variant_where}: model must be non-empty text")
+        backend = item.get("backend")
+        if not isinstance(backend, str) or backend not in BACKENDS:
+            raise ConfigError(
+                f"{variant_where}: backend must be one of {', '.join(sorted(BACKENDS))}"
+            )
+        thresholds = item.get("thresholds")
+        if not isinstance(thresholds, list) or not thresholds:
+            raise ConfigError(f"{variant_where}: thresholds must be a non-empty array")
+        parsed_thresholds: list[float] = []
+        for threshold in thresholds:
+            if (
+                not isinstance(threshold, int | float)
+                or isinstance(threshold, bool)
+                or not math.isfinite(threshold)
+                or not 0 <= threshold <= 1
+            ):
+                raise ConfigError(f"{variant_where}: thresholds must be numbers from 0 to 1")
+            value = float(threshold)
+            if value in parsed_thresholds:
+                raise ConfigError(f"{variant_where}: threshold {value:g} is repeated")
+            parsed_thresholds.append(value)
+        variants.append(Variant(variant_id, model.strip(), backend, parsed_thresholds))
+
+    jobs = []
+    for variant in variants:
+        for threshold in variant.thresholds:
+            threshold_name = f"t{threshold:g}".replace(".", "_")
+            jobs.append(
+                Benchmark(
+                    name=f"{name}--{variant.id}--{threshold_name}",
+                    suite=name,
+                    command=base.command,
+                    enabled=base.enabled,
+                    timeout_minutes=base.timeout_minutes,
+                    description=base.description,
+                    dataset=base.dataset,
+                    env={
+                        **base.env,
+                        "PII_MODEL": variant.model,
+                        "PII_BACKEND": variant.backend,
+                        "PSEUDO_THRESHOLD": str(threshold),
+                    },
+                    model=variant.model,
+                    backend=variant.backend,
+                    settings={"threshold": threshold},
+                )
+            )
+    return jobs
 
 
 def load_config(path: Path) -> Config:
@@ -157,12 +265,19 @@ def load_config(path: Path) -> Config:
     raw_list = data.get("benchmark", [])
     if not isinstance(raw_list, list):
         raise ConfigError("use [[benchmark]] (double brackets) for each benchmark")
-    benchmarks = [_benchmark(raw, i) for i, raw in enumerate(raw_list, start=1)]
+    benchmarks: list[Benchmark] = []
+    for i, raw in enumerate(raw_list, start=1):
+        parsed = _benchmark(raw, i)
+        benchmarks.extend(parsed if isinstance(parsed, list) else [parsed])
     seen: set[str] = set()
     for b in benchmarks:
         if b.name in seen:
             raise ConfigError(f"benchmark name {b.name!r} is used twice")
         seen.add(b.name)
+    suite_names = {b.suite for b in benchmarks}
+    for suite in suite_names:
+        if suite in seen and any(b.name != suite and b.suite == suite for b in benchmarks):
+            raise ConfigError(f"suite name {suite!r} conflicts with a generated benchmark job name")
     return Config(env=_env_table(data.get("env", {}), "[env]"), benchmarks=benchmarks)
 
 
@@ -198,10 +313,42 @@ def _build_env(cfg: Config, bench: Benchmark, result_dir: Path) -> dict[str, str
     for key, value in {**cfg.env, **bench.env}.items():
         if not env.get(key):  # already set and non-empty (secret, runner .env) wins
             env[key] = value
+    if bench.backend:
+        env["PII_MODEL"] = bench.model
+        env["PII_BACKEND"] = bench.backend
+        env["PSEUDO_THRESHOLD"] = str(bench.settings["threshold"])
     env["RESULT_DIR"] = str(result_dir)
     env["BENCHMARK_NAME"] = bench.name
     env.setdefault("PYTHONUNBUFFERED", "1")  # live log output from Python benchmarks
     return env
+
+
+def _cases_hash(dataset: str) -> str:
+    """Hash a dataset file or directory deterministically, without following symlinks."""
+    if not dataset:
+        return ""
+    path = (ROOT / dataset).resolve()
+    if not path.is_relative_to(ROOT):
+        return ""
+    files = (
+        [path]
+        if path.is_file()
+        else (
+            sorted(item for item in path.rglob("*") if item.is_file() and not item.is_symlink())
+            if path.is_dir()
+            else []
+        )
+    )
+    if not files:
+        return ""
+    digest = hashlib.sha256()
+    for file in files:
+        relative = file.relative_to(path) if path.is_dir() else Path(file.name)
+        digest.update(relative.as_posix().encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(file.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
 
 
 def read_metrics(result_dir: Path) -> tuple[dict[str, float], str]:
@@ -298,8 +445,14 @@ def _kill_group(proc: subprocess.Popen[str], grace_s: float = 10.0) -> None:
 
 
 def run_benchmark(cfg: Config, name: str) -> int:
-    """Run one benchmark, write meta.json/output.log/summary; return its exit code."""
-    bench = cfg.get(name)
+    """Run a benchmark job or every job in a suite and return the first failure code."""
+    jobs = cfg.get_all(name)
+    codes = [_run_one_benchmark(cfg, bench) for bench in jobs]
+    return next((code for code in codes if code != 0), 0)
+
+
+def _run_one_benchmark(cfg: Config, bench: Benchmark) -> int:
+    """Run one job, write meta.json/output.log/summary; return its exit code."""
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     result_dir = RESULTS / bench.name / stamp
     result_dir.mkdir(parents=True, exist_ok=True)
@@ -307,8 +460,10 @@ def run_benchmark(cfg: Config, name: str) -> int:
 
     meta = RunMeta(
         benchmark=bench.name,
+        suite=bench.suite,
         description=bench.description,
         dataset=bench.dataset,
+        cases_hash=_cases_hash(bench.dataset),
         command=bench.command,
         status="running",
         exit_code=None,
@@ -316,7 +471,9 @@ def run_benchmark(cfg: Config, name: str) -> int:
         duration_s=None,
         git_commit=os.environ.get("GITHUB_SHA") or _git("rev-parse", "HEAD"),
         git_ref=os.environ.get("GITHUB_REF_NAME") or _git("rev-parse", "--abbrev-ref", "HEAD"),
-        model=os.environ.get("LLM_MODEL") or cfg.env.get("LLM_MODEL", ""),
+        backend=bench.backend,
+        settings=bench.settings,
+        model=bench.model or os.environ.get("LLM_MODEL") or cfg.env.get("LLM_MODEL", ""),
         runner=os.environ.get("RUNNER_NAME", "local"),
         run_url=_run_url(),
     )
@@ -379,7 +536,11 @@ def run_benchmark(cfg: Config, name: str) -> int:
 
 def print_matrix(cfg: Config, only: str) -> None:
     """CI: print the benchmark names to run as JSON and hand them to the workflow."""
-    names = [cfg.get(only).name] if only else [b.name for b in cfg.benchmarks if b.enabled]
+    names = (
+        [b.name for b in cfg.get_all(only)]
+        if only
+        else [b.name for b in cfg.benchmarks if b.enabled]
+    )
     if not names:
         raise ConfigError("no enabled benchmark in the config, nothing to run")
     value = json.dumps(names)
@@ -388,10 +549,11 @@ def print_matrix(cfg: Config, only: str) -> None:
 
 
 def print_list(cfg: Config) -> None:
-    print(f"{'NAME':<24} {'ENABLED':<8} {'TIMEOUT':<8} DESCRIPTION")
+    print(f"{'NAME':<58} {'ENABLED':<8} {'TIMEOUT':<8} DESCRIPTION")
     for b in cfg.benchmarks:
         enabled = "yes" if b.enabled else "no"
-        print(f"{b.name:<24} {enabled:<8} {b.timeout_minutes:>4} min {b.description}")
+        details = f"{b.backend} · {b.model} · {b.settings}" if b.backend else ""
+        print(f"{b.name:<58} {enabled:<8} {b.timeout_minutes:>4} min {b.description} {details}")
     if cfg.env:
         print("\n[env] " + ", ".join(f"{k}={v}" for k, v in cfg.env.items()))
 

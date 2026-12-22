@@ -40,8 +40,8 @@ PSEUDO_THRESHOLD=0.8 ./bench.py --local --pii-url http://127.0.0.1:9111
 # level 5 on the GPU host (starts ../../apps/pseudonymization-proxy/proxy.py with a capture upstream)
 ./bench.py --level 5 --pii-url http://127.0.0.1:9111
 
-# without access to the real service: local GLiNER re-implementation, label set estimated, approximation only
-./pii-local.py 19111 &
+# without access to the real service: local GLiNER2 implementation, estimated label set
+uv run --project benchmarks/pseudonymization benchmarks/pseudonymization/pii-local.py --backend gliner2 --model fastino/gliner2-privacy-filter-PII-multi --port 19111 &
 ./bench.py --local --pii-url http://127.0.0.1:19111 --e2e
 
 # options: --only REGEX, --level N, -v (show pseudonymized text), --md, --json
@@ -112,3 +112,18 @@ The filename goes through detection too (`Vertrag Julia Hartmann.pdf` →
 `Seestraße 14`, which the re-implementation misses but the real service catches in
 `2-address`. Phone detection was reworked afterwards (parentheses, line breaks) and
 deployed 2026-11-23; the bench numbers above predate that.
+
+## CI model comparison
+
+The `pseudonymization` suite expands its `[[benchmark.variant]]` entries into one job per
+threshold. The configured service and local GLiNER2 model both run at 0.3, 0.5 and 0.8.
+The service backend uses the existing detector at `127.0.0.1:9111`; its model is fixed,
+and the configured model string is a comparison label. The local backend starts a
+temporary detector on an available loopback port, waits for `/health`, runs the benchmark,
+and stops the process even if the benchmark fails.
+
+Runtime dependencies are declared in this directory's `pyproject.toml`. `uv` selects the
+CPU-only PyTorch index so model jobs do not require GPU access. Add another model by
+appending a `[[benchmark.variant]]` block to `benchmarks/ci.toml`; choose `backend =
+"gliner2"` or `"gliner"` for a local model. Local labels are estimated and may differ from
+the service, so they are reported as distinct configurations.
