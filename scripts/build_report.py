@@ -67,9 +67,6 @@ def _config_key(suite: str, backend: str, model: str, settings: dict) -> str:
 
 def _run_folder_id(run: dict) -> str:
     run_id = str(run.get("run_id") or "local")
-    attempt = run.get("run_attempt", 1)
-    if isinstance(attempt, int) and attempt > 1:
-        run_id = f"{run_id}-attempt-{attempt}"
     if re.fullmatch(r"[A-Za-z0-9_-]+", run_id):
         return run_id
     return hashlib.sha256(run_id.encode("utf-8")).hexdigest()[:32]
@@ -117,6 +114,16 @@ def _migrate_history(history: dict, site: Path) -> dict:
                 benchmark.setdefault("backend", "")
                 benchmark.setdefault("settings", {})
                 benchmark.setdefault("model", "")
+                if (
+                    benchmark.get("suite") == "pseudonymization"
+                    and not benchmark.get("backend")
+                    and not benchmark.get("model")
+                ):
+                    benchmark.update(
+                        backend="deployed-proxy",
+                        model=PII_MODEL,
+                        settings={},
+                    )
             benchmark["settings"] = _settings(benchmark.get("settings"))
             benchmark["config_key"] = _config_key(
                 str(benchmark.get("suite") or new_name),
@@ -286,6 +293,22 @@ def build_run(artifacts: Path, expected: list[str], previous: dict | None, site:
     }
 
 
+def _merge_run_id(runs: list[dict], run_id: str) -> dict | None:
+    """Combine stored attempts for a workflow run, retaining results not rerun."""
+    matching = [run for run in runs if run.get("run_id") == run_id]
+    if not matching:
+        return None
+    benchmarks: dict[str, dict] = {}
+    for run in matching:
+        entries = run.get("benchmarks")
+        if isinstance(entries, dict):
+            benchmarks.update(entries)
+    merged = dict(matching[-1])
+    merged["date"] = matching[0].get("date", merged.get("date", ""))
+    merged["benchmarks"] = benchmarks
+    return merged
+
+
 def write_site(site: Path, history: dict) -> None:
     """Write history.json and index.html (template with the history inlined)."""
     site.mkdir(parents=True, exist_ok=True)
@@ -337,17 +360,9 @@ def main() -> int:
     history = _load_history(args.site)
     runs = history["runs"]
     run_id = os.environ.get("GITHUB_RUN_ID", "local")
-    run_attempt = int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
-    previous = next(
-        (r for r in runs if r.get("run_id") == run_id and r.get("run_attempt", 1) == run_attempt),
-        None,
-    )
+    previous = _merge_run_id(runs, run_id)
     run = build_run(args.artifacts, expected, previous, args.site)
-    runs = [
-        r
-        for r in runs
-        if not (r.get("run_id") == run_id and r.get("run_attempt", 1) == run_attempt)
-    ] + [run]
+    runs = [r for r in runs if r.get("run_id") != run_id] + [run]
     runs.sort(key=lambda r: str(r.get("date", "")))  # a re-run keeps its place
     history = {
         "version": 1,

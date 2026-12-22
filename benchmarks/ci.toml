@@ -44,11 +44,6 @@ LLM_BASE_URL = "http://127.0.0.1:8080/v1"
 #   variant          optional  [[benchmark.variant]] blocks; a job is generated per threshold
 # Variant fields: id (a-z, 0-9, - or _), model, backend (service|gliner2|gliner),
 #                 thresholds (non-empty array of numbers in [0, 1])
-#   category         optional  leaderboard category (required with uses_llm = true)
-#   title            optional  display title on the leaderboard
-#   primary_metric   optional  metric key used for ranking (required for LLM entries)
-#   higher_is_better optional  ranking direction, default true
-#   uses_llm         optional  include in model leaderboards, default false
 # ---------------------------------------------------------------------------
 
 [[benchmark]]

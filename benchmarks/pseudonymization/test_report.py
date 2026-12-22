@@ -1,11 +1,14 @@
 import json
+import sys
 from pathlib import Path
 
 from build_report import (
     MAX_RUNS,
+    PII_MODEL,
     _config_key,
     _load_history,
     build_run,
+    main,
     write_site,
 )
 from metrics import metrics as calculate_metrics
@@ -79,6 +82,96 @@ def test_legacy_threshold_history_is_migrated_once_with_external_details(tmp_pat
         assert details["failed_cases"][0]["id"] == f"case-{int(threshold * 10):02}"
         assert entry["failed_case_count"] == 1
         assert "failed_cases" not in migrated_again["runs"][0]["benchmarks"][key]
+
+
+def test_legacy_pseudonymization_runs_without_settings_migrate_as_deployed_proxy(
+    tmp_path: Path,
+) -> None:
+    history = {
+        "version": 1,
+        "runs": [
+            {
+                "run_id": str(index),
+                "date": f"2026-12-{10 + index:02}T00:00:00+00:00",
+                "benchmarks": {
+                    "pseudonymization": {
+                        "status": "passed",
+                        "metrics": {"recall_pct": 90},
+                        "failed_cases": [],
+                    }
+                },
+            }
+            for index in range(10)
+        ],
+    }
+    (tmp_path / "history.json").write_text(json.dumps(history), encoding="utf-8")
+
+    migrated = _load_history(tmp_path)
+
+    assert len(migrated["runs"]) == 10
+    for run in migrated["runs"]:
+        entry = run["benchmarks"]["pseudonymization"]
+        assert entry["suite"] == "pseudonymization"
+        assert entry["model"] == PII_MODEL
+        assert entry["backend"] == "deployed-proxy"
+        assert entry["settings"] == {}
+        assert entry["config_key"] == _config_key(
+            "pseudonymization", "deployed-proxy", PII_MODEL, {}
+        )
+
+
+def test_retry_merges_by_run_id_and_keeps_non_rerun_results(
+    tmp_path: Path, monkeypatch
+) -> None:
+    site = tmp_path / "site"
+    site.mkdir()
+    previous_history = {
+        "version": 1,
+        "runs": [
+            {
+                "run_id": "workflow-42",
+                "run_attempt": 1,
+                "date": "2026-12-10T00:00:00+00:00",
+                "benchmarks": {
+                    "llm-smoke": {"status": "passed", "metrics": {"old": 1}},
+                    "pseudonymization--service--t0_3": {
+                        "status": "passed",
+                        "metrics": {"old": 2},
+                    },
+                },
+            },
+        ],
+    }
+    (site / "history.json").write_text(json.dumps(previous_history), encoding="utf-8")
+    artifacts = tmp_path / "artifacts"
+    rerun_job = artifacts / "llm-smoke"
+    rerun_job.mkdir(parents=True)
+    (rerun_job / "meta.json").write_text(
+        json.dumps(
+            {
+                "status": "passed",
+                "suite": "llm-smoke",
+                "started_at": "2026-12-10T00:05:00+00:00",
+                "duration_s": 1,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (rerun_job / "metrics.json").write_text('{"new": 3}', encoding="utf-8")
+    monkeypatch.setenv("GITHUB_RUN_ID", "workflow-42")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    monkeypatch.setattr(sys, "argv", ["build_report.py", "--artifacts", str(artifacts),
+                                      "--site", str(site), "--expected", "[]"])
+
+    assert main() == 0
+
+    updated = json.loads((site / "history.json").read_text(encoding="utf-8"))
+    assert len(updated["runs"]) == 1
+    run = updated["runs"][0]
+    assert run["run_id"] == "workflow-42"
+    assert run["run_attempt"] == 2
+    assert run["benchmarks"]["llm-smoke"]["metrics"] == {"new": 3}
+    assert run["benchmarks"]["pseudonymization--service--t0_3"]["metrics"] == {"old": 2}
 
 
 def test_build_run_writes_failed_details_and_hashes_case_dataset(tmp_path: Path) -> None:
