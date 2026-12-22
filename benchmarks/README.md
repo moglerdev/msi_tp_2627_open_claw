@@ -85,6 +85,10 @@ The run page lists the metrics it found and warns about entries it had to ignore
 `benchmarks/pseudonymization/metrics.py` shows how to turn an existing result file into
 `metrics.json`.
 
+For the pseudonymization benchmark, leaks and false alarms are recorded as benchmark
+results but do not fail the GitHub job. The job fails only when a test encounters an
+execution error, such as a failed service request.
+
 Try it locally before adding it to CI; this runs exactly what the GPU server runs:
 
 ```bash
