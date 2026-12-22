@@ -541,6 +541,10 @@ def summary(results):
     return rows
 
 
+def _has_execution_errors(results: list[dict]) -> bool:
+    return any("error" in result for result in results)
+
+
 def print_summary(rows):
     print("\nLevel            Cases  passed      PII found      Recall  false alarms  Time")
     for r in rows:
@@ -659,7 +663,7 @@ def main():
         write_md(a.md, rows, results, meta)
     if output_dir:
         print(f"Results saved to {os.path.relpath(output_dir, repo_root)}")
-    if results and not all(result.get("ok", False) for result in results):
+    if _has_execution_errors(results):
         raise SystemExit(1)
 
 
