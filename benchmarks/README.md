@@ -27,9 +27,11 @@ reads benchmarks/ci.toml   ──────► scripts/run_benchmark.py <name>
                                      -> summary on the run page + files          -> pushes both to gh-pages
 ```
 
-**Status page:** <https://moglerdev.github.io/msi_tp_2627_open_claw/>, with the main runs and
-their results on the start page. Click a benchmark result to open its detailed history,
-metrics and failed testcases. It is public.
+**Status page:** <https://moglerdev.github.io/msi_tp_2627_open_claw/>, with one tile per
+suite in each main run. Click a suite to compare every configuration that has run; click
+a row for its metrics, history, and failed testcases. Failed-case details are fetched from
+separate `details/<run_id>/<job>.json` files; `history.json` stores summaries only. It is
+public.
 The `report` job only fills the `gh-pages` branch; serving it needs GitHub Pages switched on
 once (*Settings → Pages → Deploy from a branch → `gh-pages`, `/ (root)`*, or
 `gh api -X POST repos/<owner>/<repo>/pages -f 'source[branch]=gh-pages' -f 'source[path]=/'`).
@@ -43,14 +45,15 @@ The runner on the GPU server is set up once, see
 | I want to … | Do this |
 |---|---|
 | add a benchmark | copy a `[[benchmark]]` block in `ci.toml`, change `name` and `command` |
+| compare model/settings variants | add `[[benchmark.variant]]` blocks; each threshold becomes a separate matrix job |
 | turn a benchmark off | `enabled = false` in its block |
 | give it more time | `timeout_minutes = 90` in its block |
 | change the LLM endpoint | `LLM_BASE_URL` under `[env]` in `ci.toml` |
-| use another service on the GPU server | forward its port into the runner container first ([runner setup, 2.1](../infra/github-runner/README.md#21-on-the-gpu-server-as-an-admin)); the threshold benchmarks need port 9111 for the PII service |
+| use another service on the GPU server | forward its port into the runner container first ([runner setup, 2.1](../infra/github-runner/README.md#21-on-the-gpu-server-as-an-admin)); the PII service variant needs port 9111 |
 | change when it runs | `cron` in `.github/workflows/benchmarks.yml` (UTC, see [crontab.guru](https://crontab.guru)) |
-| change which merges to `main` start a run | `paths` under `push:` in the workflow (now: `benchmarks/`, `apps/`, `packages/`, the runner script, the workflow) |
+| change which merges to `main` start a run | `paths` under `push:` in the workflow (now: `benchmarks/`, `apps/`, `packages/`, both benchmark scripts, the workflow) |
 | pass a secret (API key, …) | create it under *Settings → Secrets and variables → Actions*, then add one line to `env:` of the *Run benchmark* step |
-| run one benchmark now | *Actions → Benchmarks → Run workflow*, type its name (empty = all enabled) |
+| run one benchmark now | *Actions → Benchmarks → Run workflow*, type a suite name (all variants) or generated job name; empty = all enabled |
 | see results | open the run, click the benchmark job: summary on top, files under *Artifacts* |
 | see the trend over time | the [status page](https://moglerdev.github.io/msi_tp_2627_open_claw/) |
 | get a chart for a number | write it to `$RESULT_DIR/metrics.json`, see below |
@@ -80,7 +83,9 @@ A benchmark is any shell command. It runs from the repository root and gets:
 - the variables from `[env]` in `ci.toml`, e.g. `LLM_BASE_URL`.
 
 Exit code `0` means passed, anything else failed. `scripts/run_benchmark.py` also writes
-`meta.json` (commit, model, runner, duration, status) and `output.log` next to your files.
+`meta.json` (suite, model, backend, settings, test-case hash, commit, runner, duration,
+status) and `output.log` next to your files. For PII variants, `model` identifies the PII
+detector rather than `LLM_MODEL`. Adding a model requires only another variant block.
 The run page lists the metrics it found and warns about entries it had to ignore.
 `benchmarks/pseudonymization/metrics.py` shows how to turn an existing result file into
 `metrics.json`.

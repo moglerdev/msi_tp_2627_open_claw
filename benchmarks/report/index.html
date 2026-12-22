@@ -64,12 +64,28 @@
   .card .name { font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; }
   .card .facts { color: var(--muted); font-size: 13px; }
   .failed-case { margin-bottom: 12px; }
+  .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { position: sticky; top: 0; background: var(--card); }
+  th button { border: 0; padding: 0; background: none; color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .config-link { font-weight: 600; }
+  .warning { color: var(--timeout); font-weight: 600; white-space: normal; }
+  .run-picker { max-width: 100%; padding: 8px; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+  .metric-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin: 12px 0; }
+  .metric { padding: 12px; }
+  .metric .value { font-size: 20px; font-weight: 650; }
+  .metric .label { color: var(--muted); font-size: 12px; }
+  .execution-error { border-left: 4px solid var(--failed); padding: 10px; background: color-mix(in srgb, var(--failed) 10%, var(--card)); }
+  .failed-case mark.leak { background: #ffb3b3; color: #8b0000; }
+  .failed-case mark.fp { background: #ffe29a; color: #684500; }
   .failed-case .label { color: var(--muted); font-size: 12px; font-weight: 600;
                         text-transform: uppercase; letter-spacing: 0.06em; margin-top: 12px; }
   .failed-case pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 5px 0 0;
                     padding: 10px; border-radius: 6px; background: var(--bg); font: inherit;
                     font-size: 13px; }
-  .failed-case mark { background: #ffb3b3; color: #8b0000; border-radius: 2px; padding: 0 2px; }
+  .failed-case mark { border-radius: 2px; padding: 0 2px; }
   .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px;
           border-radius: 999px; color: #fff; margin-bottom: 8px; }
   .s-passed { background: var(--passed); } .s-failed { background: var(--failed); }
@@ -140,33 +156,6 @@ function highlighted(text, leaks) {
   return fragment;
 }
 
-function failedCasesSection(runs, benchmarkName) {
-  const latest = runs[runs.length - 1];
-  const entries = benchmarkName
-    ? [[benchmarkName, latest.benchmarks[benchmarkName] || {}]]
-    : Object.entries(latest.benchmarks);
-  const cases = entries.flatMap(([benchmark, data]) =>
-    (data.failed_cases || []).map((failed) => ({ benchmark, ...failed })));
-  const section = el("div", { class: "card" });
-  if (!cases.length) {
-    section.append(el("div", { class: "muted", text: "No failed testcases in the latest run." }));
-    return section;
-  }
-  for (const failed of cases) {
-    const article = el("article", { class: "failed-case" },
-      el("h3", { text: `${failed.benchmark} · ${failed.id}` }),
-      el("div", { class: "facts", text: `Category: ${failed.category || "unknown"}` }),
-      el("div", { class: "label", text: "Input" }),
-      el("pre", { text: String(failed.input || "(not recorded)") }),
-      el("div", { class: "label", text: "Output (not pseudonymized: red)" }));
-    const output = document.createElement("pre");
-    output.append(highlighted(failed.output, failed.leaks));
-    article.append(output);
-    section.append(article);
-  }
-  return section;
-}
-
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
@@ -199,8 +188,12 @@ function pill(status) {
   return el("span", { class: `pill ${statusClass(status)}`, text: STATUS_TEXT[status] || status });
 }
 
-function detailHref(name) {
+function benchmarkHref(name) {
   return `#benchmark=${encodeURIComponent(name)}`;
+}
+
+function configHref(suite, key) {
+  return `${benchmarkHref(suite)}&model=${encodeURIComponent(key)}`;
 }
 
 function overallFor(run) {
@@ -227,12 +220,23 @@ function renderOverview(app, runs) {
   for (const run of [...runs].reverse()) {
     const status = overallFor(run);
     const results = el("div", { class: "run-results" });
-    for (const [name, benchmark] of Object.entries(run.benchmarks).sort()) {
-      const failures = (benchmark.failed_cases || []).length;
-      results.append(el("a", { class: "run-result", href: detailHref(name) },
-        el("div", { class: "name", text: name }),
-        pill(benchmark.status),
-        el("div", { class: "facts", text: `Duration ${fmtDuration(benchmark.duration_s)}` }),
+    const suites = new Map();
+    for (const [job, benchmark] of Object.entries(run.benchmarks)) {
+      const suite = benchmark.suite || job.split("--")[0];
+      if (!suites.has(suite)) suites.set(suite, []);
+      suites.get(suite).push(benchmark);
+    }
+    for (const [suite, entries] of [...suites].sort(([a], [b]) => a.localeCompare(b))) {
+      const suiteStatus = entries.every((item) => item.status === "passed")
+        ? "passed"
+        : entries.find((item) => item.status === "timeout")?.status ||
+          entries.find((item) => item.status === "failed")?.status || "error";
+      const duration = entries.reduce((sum, item) => sum + (item.duration_s || 0), 0);
+      const failures = entries.reduce((sum, item) => sum + (item.failed_case_count || 0), 0);
+      results.append(el("a", { class: "run-result", href: benchmarkHref(suite) },
+        el("div", { class: "name", text: suite }),
+        pill(suiteStatus),
+        el("div", { class: "facts", text: `${entries.length} configuration(s) · ${fmtDuration(duration)}` }),
         failures ? el("div", { class: "facts", text: `${failures} failed testcase(s)` }) : null));
     }
     app.append(el("section", { class: "card run-card" },
@@ -246,95 +250,286 @@ function renderOverview(app, runs) {
   app.append(el("footer", {}, document.createTextNode(`Page updated ${fmtDate(HISTORY.updated)}.`)));
 }
 
-function renderDetail(app, runs, detailName) {
-  const latest = runs[runs.length - 1];
-  const names = [detailName];
-  const workflowUrl = `${CONFIG.repoUrl}/actions/workflows/${CONFIG.workflowFile}`;
+function suiteEntries(runs, suite) {
+  return runs.flatMap((run) =>
+    Object.entries(run.benchmarks)
+      .filter(([job, benchmark]) => (benchmark.suite || job.split("--")[0]) === suite)
+      .map(([job, benchmark]) => ({ run, job, benchmark })));
+}
 
-  // Header with overall status of the latest run
-  const results = latest.benchmarks[detailName] ? [latest.benchmarks[detailName]] : [];
-  const overall = results.length
-    ? overallFor({ benchmarks: { [detailName]: results[0] } })
-    : ["none", "No result in latest run"];
+function configKey(job, benchmark) {
+  if (benchmark.config_key) return benchmark.config_key;
+  return JSON.stringify([
+    benchmark.suite || job.split("--")[0],
+    benchmark.backend || "",
+    benchmark.model || "",
+    benchmark.settings || {},
+  ]);
+}
+
+function compareAttempts(a, b) {
+  const dateOrder = String(a.run.date || "").localeCompare(String(b.run.date || ""));
+  return dateOrder || (a.run.run_attempt || 1) - (b.run.run_attempt || 1);
+}
+
+function metricValue(metric, value) {
+  if (value == null) return "–";
+  return metric.endsWith("_pct") ? `${fmtNum(value)}%` : fmtNum(value);
+}
+
+function renderBenchmark(app, runs, suite) {
+  const entries = suiteEntries(runs, suite);
+  const groups = new Map();
+  for (const entry of entries) {
+    const key = configKey(entry.job, entry.benchmark);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  }
+  for (const group of groups.values()) group.sort(compareAttempts);
+  const referenceHash = [...entries].reverse()
+    .map(({ benchmark }) => benchmark.cases_hash)
+    .find(Boolean);
+  const metrics = [...new Set(entries.flatMap(({ benchmark }) =>
+    Object.keys(benchmark.metrics || {})))];
+  const preferred = ["recall_pct", "cases_passed", "cases_passed_pct", "false_alarms"];
+  const metricColumns = [
+    ...preferred.filter((metric) => metrics.includes(metric)),
+    ...metrics.filter((metric) => !preferred.includes(metric)).sort(),
+  ];
+  const columns = ["model", "backend", "settings", ...metricColumns, "duration_s", "date"];
+  const sort = { key: metricColumns.includes("recall_pct") ? "recall_pct" : columns[0], direction: -1 };
+
   app.append(el("header", {},
     el("div", {},
       el("div", { class: "back" }, el("a", { href: "#", text: "← All main runs" })),
-      el("h1", { text: `${CONFIG.title} · ${detailName}` }),
+      el("h1", { text: `${CONFIG.title} · ${suite}` }),
+      el("div", { class: "muted", text: `${groups.size} configurations · ${entries.length} benchmark jobs` })),
+    el("a", { href: `${CONFIG.repoUrl}/actions/workflows/${CONFIG.workflowFile}`, text: "GitHub Actions" })));
+  app.append(el("h2", { text: "Configurations" }));
+  const table = el("table");
+  const head = el("thead");
+  const headerRow = el("tr");
+  for (const column of columns) {
+    const button = el("button", { type: "button", text: label(column) });
+    button.addEventListener("click", () => {
+      sort.direction = sort.key === column ? -sort.direction : (column === "date" ? -1 : 1);
+      sort.key = column;
+      renderRows();
+    });
+    headerRow.append(el("th", {}, button));
+  }
+  headerRow.append(el("th", { text: "Run status" }));
+  head.append(headerRow);
+  const body = el("tbody");
+  function renderRows() {
+    body.replaceChildren();
+    const rows = [...groups.entries()].map(([key, group]) => {
+      const latestAttempt = group[group.length - 1];
+      const latestSuccess = [...group].reverse()
+        .find(({ benchmark }) => benchmark.status === "passed");
+      const entry = latestSuccess || latestAttempt;
+      const metric = (name) => entry.benchmark.metrics?.[name];
+      const value = (column) => {
+        if (column === "model") return entry.benchmark.model || "–";
+        if (column === "backend") return entry.benchmark.backend || "–";
+        if (column === "settings") return JSON.stringify(entry.benchmark.settings || {});
+        if (column === "date") return entry.run.date || "";
+        if (column === "duration_s") return entry.benchmark.duration_s ?? null;
+        if (column === "cases_passed" && metric(column) == null)
+          return metric("cases_passed_pct");
+        return metric(column);
+      };
+      return { key, group, latestAttempt, latestSuccess, entry, value };
+    });
+    rows.sort((a, b) => {
+      const left = a.value(sort.key), right = b.value(sort.key);
+      if (typeof left === "number" && typeof right === "number")
+        return (left - right) * sort.direction;
+      return String(left ?? "").localeCompare(String(right ?? "")) * sort.direction;
+    });
+    for (const row of rows) {
+      const { key, latestAttempt, latestSuccess, entry } = row;
+      const cells = columns.map((column) => {
+        const val = row.value(column);
+        const text = column === "duration_s" ? fmtDuration(val)
+          : column === "date" ? fmtDate(val)
+            : metricColumns.includes(column) ? metricValue(column, val)
+              : String(val ?? "–");
+        if (column === "model")
+          return el("td", {}, el("a", {
+            class: "config-link",
+            href: configHref(suite, key),
+            text,
+          }));
+        return el("td", { text });
+      });
+      const mismatch = referenceHash && entry.benchmark.cases_hash &&
+        entry.benchmark.cases_hash !== referenceHash;
+      const failedAgain = latestSuccess && latestAttempt !== latestSuccess &&
+        latestAttempt.benchmark.status !== "passed";
+      const statusLabels = [];
+      if (latestSuccess)
+        statusLabels.push(failedAgain
+          ? `newer attempt: ${latestAttempt.benchmark.status}`
+          : "passed");
+      else statusLabels.push(`no successful run · ${latestAttempt.benchmark.status}`);
+      if (mismatch) statusLabels.push("different test-case version");
+      const statusText = statusLabels.join(" · ");
+      const statusCell = el("td", { text: statusText });
+      if (mismatch) statusCell.classList.add("warning");
+      if (failedAgain) statusCell.classList.add("warning");
+      const rowNode = el("tr", {}, ...cells, statusCell);
+      body.append(rowNode);
+    }
+  }
+  renderRows();
+  table.append(head, body);
+  app.append(el("div", { class: "table-wrap" }, table));
+  app.append(el("footer", {}, document.createTextNode(`Page updated ${fmtDate(HISTORY.updated)}.`)));
+}
+
+function renderMetrics(container, entry) {
+  const metrics = { ...(entry.benchmark.metrics || {}) };
+  if (entry.benchmark.duration_s != null) metrics.duration_s = entry.benchmark.duration_s;
+  const grid = el("div", { class: "metric-grid" });
+  for (const [name, value] of Object.entries(metrics)) {
+    grid.append(el("div", { class: "card metric" },
+      el("div", { class: "value", text: metricValue(name, value) }),
+      el("div", { class: "label", text: label(name) })));
+  }
+  container.append(grid);
+}
+
+function renderFailedCases(container, entry) {
+  const section = el("div", { class: "card" });
+  container.replaceChildren(section);
+  if (!entry.benchmark.details) {
+    section.append(el("div", { class: "muted", text: "No detail file for this run." }));
+    return;
+  }
+  fetch(entry.benchmark.details)
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    })
+    .then((details) => {
+      const cases = Array.isArray(details.failed_cases) ? details.failed_cases : [];
+      if (!cases.length) {
+        section.append(el("div", { class: "muted", text: "No failed test cases in this run." }));
+        return;
+      }
+      for (const failed of cases) {
+        const article = el("article", { class: "failed-case" },
+          el("h3", { text: `${failed.id || "unknown"} · ${failed.category || "unknown"}` }),
+          el("div", { class: "label", text: "Input" }),
+          el("pre", { text: String(failed.input || "(not recorded)") }),
+          el("div", { class: "label", text: "Output" }));
+        const output = document.createElement("pre");
+        output.append(highlighted(failed.output, failed.leaks));
+        article.append(output);
+        if (failed.leaks?.length) {
+          article.append(el("div", { class: "label", text: "Leaks" }));
+          article.append(markedValues(failed.leaks, "leak"));
+        }
+        if (failed.fps?.length) {
+          article.append(el("div", { class: "label", text: "False alarms" }));
+          article.append(markedValues(failed.fps, "fp"));
+        }
+        if (failed.error) {
+          article.append(el("div", { class: "label", text: "Execution error" }),
+            el("div", { class: "execution-error", text: failed.error }));
+        }
+        section.append(article);
+      }
+    })
+    .catch((error) => {
+      section.append(el("div", { class: "execution-error",
+        text: `Could not load failed-test details: ${error.message}` }));
+    });
+}
+
+function markedValues(values, kind) {
+    const fragment = document.createDocumentFragment();
+    values.forEach((value, index) => {
+      if (index) fragment.append(document.createTextNode(", "));
+      fragment.append(el("mark", { class: kind, text: String(value) }));
+    });
+    return fragment;
+}
+
+function renderDetail(app, runs, suite, selectedKey) {
+  const entries = suiteEntries(runs, suite)
+    .filter((entry) => configKey(entry.job, entry.benchmark) === selectedKey)
+    .sort(compareAttempts);
+  if (!entries.length) {
+    app.append(el("div", { class: "card empty" },
+      el("div", { text: "Configuration not found in this suite." }),
+      el("a", { href: benchmarkHref(suite), text: "Back to configurations" })));
+    return;
+  }
+  const workflowUrl = `${CONFIG.repoUrl}/actions/workflows/${CONFIG.workflowFile}`;
+  const latestSuccessful = [...entries].reverse()
+    .find(({ benchmark }) => benchmark.status === "passed");
+  const config = latestSuccessful || entries[entries.length - 1];
+  const title = config.benchmark.model || config.job;
+  app.append(el("header", {},
+    el("div", {},
+      el("div", { class: "back" },
+        el("a", { href: benchmarkHref(suite), text: `← ${suite} configurations` })),
+      el("h1", { text: `${CONFIG.title} · ${title}` }),
       el("div", { class: "muted" },
-        document.createTextNode(`Last run ${fmtDate(latest.date)} · ${runs.length} runs · `),
-        el("a", { href: workflowUrl, text: "GitHub Actions" }))),
-    el("div", { class: "overall" },
-      el("span", { class: `dot ${statusClass(overall[0])}` }),
-      document.createTextNode(overall[1]))));
-
-  // Latest run: one card per benchmark
-  app.append(el("h2", { text: "Latest run" }));
-  const cards = el("div", { class: "grid" });
-  for (const name of Object.keys(latest.benchmarks).sort()) {
-    if (name !== detailName) continue;
-    const b = latest.benchmarks[name];
-    cards.append(el("div", { class: "card" },
-      el("div", { class: "name", text: name }),
-      pill(b.status),
-      el("div", { class: "facts", text: `Duration ${fmtDuration(b.duration_s)}` }),
-      b.model ? el("div", { class: "facts", text: `Model ${b.model}` }) : null,
-      latest.run_url ? el("div", { class: "facts" }, el("a", { href: latest.run_url, text: "Open run →" })) : null));
+        document.createTextNode(`${config.benchmark.backend || "default"} · ${JSON.stringify(config.benchmark.settings || {})} · `),
+        el("a", { href: workflowUrl, text: "GitHub Actions" })))));
+  app.append(el("h2", { text: "Metric overview and history" }));
+  const successful = entries.filter(({ benchmark }) => benchmark.status === "passed");
+  const metricNames = [...new Set(successful.flatMap(({ benchmark }) =>
+    Object.keys(benchmark.metrics || {})))];
+  const chartNames = [...metricNames, "duration_s"];
+  const charts = el("div", { class: "charts" });
+  for (const metric of chartNames) {
+    const series = successful
+      .map(({ run, benchmark }) => ({
+        run,
+        v: metric === "duration_s" ? benchmark.duration_s : benchmark.metrics?.[metric],
+      }))
+      .filter((point) => point.v != null);
+    if (!series.length) continue;
+    const canvas = el("canvas");
+    charts.append(el("div", { class: "card chart" },
+      el("div", { class: "title", text: label(metric) }),
+      el("div", { class: "latest", text: metricValue(metric, series[series.length - 1].v) }),
+      el("div", { class: "box" }, canvas)));
+    drawChart(canvas, series);
   }
-  app.append(cards);
-
-  // History: coloured squares, newest on the right
-  app.append(el("h2", { text: `History (last ${CONFIG.historyLength} runs)` }));
-  const history = el("div", { class: "card history" });
-  const recent = runs.slice(-CONFIG.historyLength);
-  for (const name of names) {
-    const squares = el("div", { class: "squares" });
-    for (const run of recent) {
-      const b = run.benchmarks[name];
-      const status = b ? b.status : "none";
-      const title = b ? `${fmtDate(run.date)} · ${status} · ${fmtDuration(b.duration_s)}`
-                      : `${fmtDate(run.date)} · did not run`;
-      const props = { title, class: statusClass(status) };
-      squares.append(b && run.run_url ? el("a", { ...props, href: run.run_url }) : el("span", props));
-    }
-    history.append(el("div", { class: "row" }, el("div", { class: "name", text: name }), squares));
+  app.append(charts);
+  app.append(el("h2", { text: "Runs" }));
+  const picker = el("select", { class: "run-picker", "aria-label": "Select a run" });
+  const ordered = [...entries].reverse();
+  ordered.forEach((entry, index) => {
+    const attempt = entry.run.run_attempt > 1 ? ` · attempt ${entry.run.run_attempt}` : "";
+    picker.append(el("option", { value: String(index),
+      text: `${fmtDate(entry.run.date)} · ${entry.benchmark.status}${attempt}` }));
+  });
+  const selected = el("section");
+  function showSelected(index) {
+    const entry = ordered[index];
+    selected.replaceChildren();
+    selected.append(el("div", { class: "card" },
+      pill(entry.benchmark.status),
+      el("div", { class: "facts", text: `Duration ${fmtDuration(entry.benchmark.duration_s)}` }),
+      entry.run.run_url
+        ? el("div", { class: "facts" }, el("a", { href: entry.run.run_url, text: "Open workflow run →" }))
+        : null));
+    renderMetrics(selected, entry);
+    selected.append(el("h3", { text: "Failed test cases" }));
+    const failures = el("div");
+    selected.append(failures);
+    renderFailedCases(failures, entry);
   }
-  app.append(history);
-
-  // Metrics: one chart per number, only from passed runs
-  app.append(el("h2", { text: "Metrics" }));
-  for (const name of names) {
-    const points = runs.slice(-CONFIG.chartRuns)
-      .map((run) => ({ run, b: run.benchmarks[name] }))
-      .filter(({ b }) => b && b.status === "passed");
-    if (!points.length) continue;
-    const metricNames = ["duration_s",
-      ...new Set(points.flatMap(({ b }) => Object.keys(b.metrics || {})))];
-    const section = el("div", { class: "bench" }, el("h3", { text: name }));
-    const charts = el("div", { class: "charts" });
-    for (const metric of metricNames) {
-      const series = points
-        .map(({ run, b }) => ({ run, v: metric === "duration_s" ? b.duration_s : b.metrics[metric] }))
-        .filter((p) => p.v != null);
-      if (!series.length) continue;
-      const canvas = el("canvas");
-      charts.append(el("div", { class: "card chart" },
-        el("div", { class: "title", text: label(metric) }),
-        el("div", { class: "latest", text: fmtNum(series[series.length - 1].v) }),
-        el("div", { class: "box" }, canvas)));
-      drawChart(canvas, series);
-    }
-    section.append(charts);
-    app.append(section);
-  }
-
-  // Failed testcases are the final content section on the page.
-  app.append(el("h2", { text: "Failed testcases" }));
-  app.append(failedCasesSection(runs, detailName));
-
-  app.append(el("footer", {},
-    document.createTextNode("Add a chart: let your benchmark write numbers to $RESULT_DIR/metrics.json, see "),
-    el("a", { href: `${CONFIG.repoUrl}/blob/main/benchmarks/README.md`, text: "benchmarks/README.md" }),
-    document.createTextNode(`. Page updated ${fmtDate(HISTORY.updated)}.`)));
+  picker.addEventListener("change", () => showSelected(Number(picker.value)));
+  app.append(picker, selected);
+  showSelected(0);
+  app.append(el("footer", {}, document.createTextNode(`Page updated ${fmtDate(HISTORY.updated)}.`)));
 }
 
 function drawChart(canvas, series) {
@@ -391,13 +586,14 @@ function route() {
     app.append(el("div", { class: "card empty", text: "No benchmark runs yet." }));
     return;
   }
-  const prefix = "#benchmark=";
-  const hash = window.location.hash;
-  if (hash.startsWith(prefix)) {
-    const name = decodeURIComponent(hash.slice(prefix.length));
-    const known = runs.some((run) => Object.hasOwn(run.benchmarks, name));
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const suite = params.get("benchmark");
+  if (suite) {
+    const known = suiteEntries(runs, suite).length > 0;
     if (known) {
-      renderDetail(app, runs, name);
+      const key = params.get("model");
+      if (key) renderDetail(app, runs, suite, key);
+      else renderBenchmark(app, runs, suite);
       return;
     }
   }

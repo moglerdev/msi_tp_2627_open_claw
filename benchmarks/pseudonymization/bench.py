@@ -254,6 +254,8 @@ def run_detect(proxy, cases, verbose=False):
                  n_pii=len(c["pii"]), leaks=leaks, fps=fps, roundtrip=rt,
                  n_replaced=len(mapping), secs=round(dt, 2), chars=len(c["text"]),
                  out=out, ok=not leaks and not fps)
+        if not r["ok"]:
+            r["text"] = c["text"]
         res.append(r)
         flag = "ok " if r["ok"] else ("LECK" if leaks else "FP  ")
         extra = []
@@ -459,7 +461,8 @@ def run_e2e(pii_url, cases: list[DetectionCase]):
             except Exception as e:  # noqa: BLE001
                 print(f"  {s['id']:<22} FEHLER {e}")
                 res.append(dict(id=s["id"], level=5, cat=s["cat"], ok=False, leaks=s["pii"],
-                                fps=[], n_pii=len(s["pii"]), error=str(e), design=s["design"]))
+                                fps=[], n_pii=len(s["pii"]), error=str(e), design=s["design"],
+                                input=json.dumps(s["body"], ensure_ascii=False), out=""))
                 continue
             dt = time.time() - t0
             if len(cap.bodies) == n0:
@@ -512,9 +515,25 @@ def run_e2e(pii_url, cases: list[DetectionCase]):
                     notes.append("reverse mapping ok")
             if leaks and s["design"]:
                 notes.append("(expected: " + s["design"] + ")")
-            res.append(dict(id=s["id"], level=5, cat=s["cat"], design=s["design"],
-                            n_pii=len(s["pii"]), leaks=leaks, fps=[], ok=ok and not leaks,
-                            secs=round(dt, 2), notes=notes))
+            case_input = ""
+            if not ok or leaks:
+                case_input = json.dumps(s["body"], ensure_ascii=False)
+            res.append(
+                dict(
+                    id=s["id"],
+                    level=5,
+                    cat=s["cat"],
+                    design=s["design"],
+                    n_pii=len(s["pii"]),
+                    leaks=leaks,
+                    fps=[],
+                    ok=ok and not leaks,
+                    secs=round(dt, 2),
+                    notes=notes,
+                    out=view,
+                    input=case_input,
+                )
+            )
             flag = "ok " if ok and not leaks else ("LECK" if leaks else "FAIL")
             print(f"  {s['id']:<22} {flag} {len(s['pii']) - len([l for l in leaks if l in s['pii']]):>2}/"
                   f"{len(s['pii']):<2} {dt:5.2f}s  "

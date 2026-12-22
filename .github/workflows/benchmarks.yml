@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       benchmark:
-        description: "Only this benchmark (name from benchmarks/ci.toml). Empty = all enabled."
+        description: "Suite (all variants) or generated job name. Empty = all enabled."
         required: false
         default: ""
   # After every merge to main that touches code or benchmarks. main is protected,
@@ -34,6 +34,7 @@ on:
       - "apps/**"
       - "packages/**"
       - "scripts/run_benchmark.py"
+      - "scripts/build_report.py"
       - ".github/workflows/benchmarks.yml"
 
 # Never trigger this workflow on "pull_request": the repo is public and the

@@ -41,6 +41,14 @@ LLM_BASE_URL = "http://127.0.0.1:8080/v1"
 #   dataset          optional  which data it uses, saved in meta.json
 #   env              optional  extra variables only for this benchmark, e.g.
 #                              env = { PROXY_URL = "http://127.0.0.1:9112" }
+#   variant          optional  [[benchmark.variant]] blocks; a job is generated per threshold
+# Variant fields: id (a-z, 0-9, - or _), model, backend (service|gliner2|gliner),
+#                 thresholds (non-empty array of numbers in [0, 1])
+#   category         optional  leaderboard category (required with uses_llm = true)
+#   title            optional  display title on the leaderboard
+#   primary_metric   optional  metric key used for ranking (required for LLM entries)
+#   higher_is_better optional  ranking direction, default true
+#   uses_llm         optional  include in model leaderboards, default false
 # ---------------------------------------------------------------------------
 
 [[benchmark]]
@@ -50,46 +58,25 @@ timeout_minutes = 2
 command = 'curl --silent --show-error --fail --max-time 60 --output /dev/null "$LLM_BASE_URL/models"'
 
 [[benchmark]]
-name = "pseudonymization-threshold-03"
-description = "PII detection with a locally started proxy at PSEUDO_THRESHOLD=0.3"
+name = "pseudonymization"
+description = "Compare the PII service and local model variants at multiple thresholds"
 dataset = "benchmarks/pseudonymization/testcases/"
-timeout_minutes = 30
+timeout_minutes = 180
 command = '''
-PSEUDO_THRESHOLD=0.3 uv run --no-project benchmarks/pseudonymization/bench.py \
-  --local --pii-url http://127.0.0.1:9111 \
-  --md "$RESULT_DIR/summary.md" \
-  --json "$RESULT_DIR/result.json"
-uv run --no-project benchmarks/pseudonymization/metrics.py \
-  "$RESULT_DIR/result.json" "$RESULT_DIR/metrics.json"
+uv run --no-project benchmarks/pseudonymization/run_local.py
 '''
 
-[[benchmark]]
-name = "pseudonymization-threshold-05"
-description = "PII detection with a locally started proxy at PSEUDO_THRESHOLD=0.5"
-dataset = "benchmarks/pseudonymization/testcases/"
-timeout_minutes = 30
-command = '''
-PSEUDO_THRESHOLD=0.5 uv run --no-project benchmarks/pseudonymization/bench.py \
-  --local --pii-url http://127.0.0.1:9111 \
-  --md "$RESULT_DIR/summary.md" \
-  --json "$RESULT_DIR/result.json"
-uv run --no-project benchmarks/pseudonymization/metrics.py \
-  "$RESULT_DIR/result.json" "$RESULT_DIR/metrics.json"
-'''
+[[benchmark.variant]]
+id = "service"
+model = "fastino/gliner2-privacy-filter-PII-multi"
+backend = "service"
+thresholds = [0.3, 0.5, 0.8]
 
-[[benchmark]]
-name = "pseudonymization-threshold-08"
-description = "PII detection with a locally started proxy at PSEUDO_THRESHOLD=0.8"
-dataset = "benchmarks/pseudonymization/testcases/"
-timeout_minutes = 30
-command = '''
-PSEUDO_THRESHOLD=0.8 uv run --no-project benchmarks/pseudonymization/bench.py \
-  --local --pii-url http://127.0.0.1:9111 \
-  --md "$RESULT_DIR/summary.md" \
-  --json "$RESULT_DIR/result.json"
-uv run --no-project benchmarks/pseudonymization/metrics.py \
-  "$RESULT_DIR/result.json" "$RESULT_DIR/metrics.json"
-'''
+[[benchmark.variant]]
+id = "gliner2-pii-local"
+model = "fastino/gliner2-privacy-filter-PII-multi"
+backend = "gliner2"
+thresholds = [0.3, 0.5, 0.8]
 
 # Disabled on purpose: the GPU runner cannot reach the Hermes host. Run it there,
 # by name: uv run --no-project scripts/run_benchmark.py prompt-injection

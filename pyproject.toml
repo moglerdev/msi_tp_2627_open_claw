@@ -25,8 +25,8 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.pytest.ini_options]
-testpaths = ["apps", "packages", "benchmarks/prompt-injection"]
-pythonpath = ["benchmarks/prompt-injection"]
+testpaths = ["apps", "packages", "benchmarks/prompt-injection", "scripts"]
+pythonpath = ["benchmarks/prompt-injection", "scripts"]
 addopts = "-ra -m 'not integration'"
 markers = [
     "integration: needs real services (GPU server, Hermes host); skipped by default",
