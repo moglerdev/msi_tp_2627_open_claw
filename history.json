@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-24T08:12:30+00:00",
+ "updated": "2026-12-25T08:30:55+00:00",
  "runs": [
   {
    "run_id": "48555406652",
@@ -1748,6 +1748,156 @@
       "recall_level_4_pct": 87.0
      },
      "details": "details/51542547111/pseudonymization--service--t0_8.json",
+     "failed_case_count": 36
+    }
+   }
+  },
+  {
+   "run_id": "51755201815",
+   "run_attempt": 1,
+   "run_url": "https://github.com/moglerdev/msi_tp_2627_open_claw/actions/runs/51755201815",
+   "date": "2026-12-25T08:27:46+00:00",
+   "commit": "e3cc73a6523bee863770d1527f55b03b743d9e27",
+   "event": "schedule",
+   "benchmarks": {
+    "llm-smoke": {
+     "suite": "llm-smoke",
+     "status": "passed",
+     "duration_s": 0.0,
+     "model": "",
+     "backend": "",
+     "settings": {},
+     "config_key": "0b2af85a0be69e2b137e58a3eaecc14dad73fa4024fc94d8670f5f47cf312c0c",
+     "cases_hash": "",
+     "started_at": "2026-12-25T08:27:46+00:00",
+     "metrics": {},
+     "details": "details/51755201815/llm-smoke.json",
+     "failed_case_count": 0
+    },
+    "pseudonymization--gliner2-pii-local--t0_3": {
+     "suite": "pseudonymization",
+     "status": "failed",
+     "duration_s": 11.1,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "gliner2",
+     "settings": {
+      "threshold": 0.3
+     },
+     "config_key": "32fa1b82f8115df5a1c2f86332d07397388c5f3cc3f8693d41e6ef288eb81a8b",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-25T08:29:45+00:00",
+     "metrics": {},
+     "details": "details/51755201815/pseudonymization--gliner2-pii-local--t0_3.json",
+     "failed_case_count": 0
+    },
+    "pseudonymization--gliner2-pii-local--t0_5": {
+     "suite": "pseudonymization",
+     "status": "failed",
+     "duration_s": 11.1,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "gliner2",
+     "settings": {
+      "threshold": 0.5
+     },
+     "config_key": "344a616289b84498a82c4f6591adcbd58d9fe43c6dd490fa454b23c8a74a79ba",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-25T08:30:07+00:00",
+     "metrics": {},
+     "details": "details/51755201815/pseudonymization--gliner2-pii-local--t0_5.json",
+     "failed_case_count": 0
+    },
+    "pseudonymization--gliner2-pii-local--t0_8": {
+     "suite": "pseudonymization",
+     "status": "failed",
+     "duration_s": 9.1,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "gliner2",
+     "settings": {
+      "threshold": 0.8
+     },
+     "config_key": "1475f70669eebafacdd6a013d6948fca479b153eae953bd2241b03df7cc54f2f",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-25T08:30:29+00:00",
+     "metrics": {},
+     "details": "details/51755201815/pseudonymization--gliner2-pii-local--t0_8.json",
+     "failed_case_count": 0
+    },
+    "pseudonymization--service--t0_3": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 19.5,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "service",
+     "settings": {
+      "threshold": 0.3
+     },
+     "config_key": "3f298327a8676f48216ddd3c732aac997b4d36fa3a1717b1e4567abf256c23df",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-25T08:27:59+00:00",
+     "metrics": {
+      "recall_pct": 92.2,
+      "cases_passed_pct": 85.6,
+      "cases_passed": 131,
+      "false_alarms": 8,
+      "seconds": 19.1,
+      "recall_level_1_pct": 89.0,
+      "recall_level_2_pct": 94.1,
+      "recall_level_3_pct": 96.2,
+      "recall_level_4_pct": 91.3
+     },
+     "details": "details/51755201815/pseudonymization--service--t0_3.json",
+     "failed_case_count": 22
+    },
+    "pseudonymization--service--t0_5": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 25.7,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "service",
+     "settings": {
+      "threshold": 0.5
+     },
+     "config_key": "969c21de1a260cf0df30a403c1349fa93d8a5e3f251a691ab593fa3769c93fbb",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-25T08:28:31+00:00",
+     "metrics": {
+      "recall_pct": 88.6,
+      "cases_passed_pct": 81.7,
+      "cases_passed": 125,
+      "false_alarms": 6,
+      "seconds": 25.2,
+      "recall_level_1_pct": 89.0,
+      "recall_level_2_pct": 86.3,
+      "recall_level_3_pct": 89.9,
+      "recall_level_4_pct": 88.4
+     },
+     "details": "details/51755201815/pseudonymization--service--t0_5.json",
+     "failed_case_count": 28
+    },
+    "pseudonymization--service--t0_8": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 24.9,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "service",
+     "settings": {
+      "threshold": 0.8
+     },
+     "config_key": "62749a9825c87f6b8141fe32f5c3957a4d5722aaaeebe48151e083a113798e1f",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-25T08:29:08+00:00",
+     "metrics": {
+      "recall_pct": 85.1,
+      "cases_passed_pct": 76.5,
+      "cases_passed": 117,
+      "false_alarms": 3,
+      "seconds": 24.7,
+      "recall_level_1_pct": 85.3,
+      "recall_level_2_pct": 82.4,
+      "recall_level_3_pct": 84.8,
+      "recall_level_4_pct": 87.0
+     },
+     "details": "details/51755201815/pseudonymization--service--t0_8.json",
      "failed_case_count": 36
     }
    }
