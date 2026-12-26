@@ -155,8 +155,10 @@ Setup once, as an admin on the Hermes host:
    `<hermes-user>` (*Settings → Secrets and variables → Actions → Variables*).
 
 The workflow job only runs
-`sudo -n -H -u "$HERMES_BENCH_USER" /usr/local/bin/hermes-injection-test` and then
-uploads `/var/tmp/hermes-results` as the `prompt-injection` artifact, also on failure.
+`sudo -n -H -u "$HERMES_BENCH_USER" /usr/local/bin/hermes-injection-test`. It creates
+a marker file before the run and uploads `/var/tmp/hermes-results` as the
+`prompt-injection` artifact only when `meta.json` is newer than the marker, also on
+failure.
 
 ## One-time setup on the host
 

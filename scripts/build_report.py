@@ -43,6 +43,7 @@ STATUSES = {"passed", "failed", "timeout"}
 MAX_RUNS = 500  # older runs are dropped from history.json
 PII_MODEL = "fastino/gliner2-privacy-filter-PII-multi"
 LEGACY_PII_RUN = re.compile(r"^pseudonymization-threshold-(03|05|08)$")
+PROMPT_INJECTION_SUITE = "prompt-injection"
 
 
 def _load_history(site: Path) -> dict:
@@ -262,7 +263,60 @@ def _missing_benchmark(name: str, run: dict, site: Path) -> dict:
     }
 
 
-def build_run(artifacts: Path, expected: list[str], previous: dict | None, site: Path) -> dict:
+def _has_model(benchmark: dict) -> bool:
+    model = str(benchmark.get("model") or "").strip()
+    return bool(model) and model != "unknown"
+
+
+def _latest_suite_config(runs: list[dict], suite: str) -> dict | None:
+    """Return the newest history entry of a suite that has a real model."""
+    latest: tuple[str, int, dict] | None = None
+    for run in runs:
+        benchmarks = run.get("benchmarks")
+        if not isinstance(benchmarks, dict):
+            continue
+        date = str(run.get("date") or "")
+        attempt = int(run.get("run_attempt") or 1)
+        for benchmark in benchmarks.values():
+            if not isinstance(benchmark, dict):
+                continue
+            if benchmark.get("suite") != suite or not _has_model(benchmark):
+                continue
+            if latest is None or (date, attempt) >= latest[:2]:
+                latest = (date, attempt, benchmark)
+    return latest[2] if latest else None
+
+
+def _attach_orphan_prompt_injection(benchmarks: dict[str, dict], runs: list[dict]) -> None:
+    """Attach prompt-injection results without a model to the latest known config."""
+    latest = _latest_suite_config(runs, PROMPT_INJECTION_SUITE)
+    if not latest:
+        return
+    for job, entry in list(benchmarks.items()):
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("suite") != PROMPT_INJECTION_SUITE or _has_model(entry):
+            continue
+        attached = dict(entry)
+        attached["backend"] = str(latest.get("backend") or "")
+        attached["model"] = str(latest.get("model") or "")
+        attached["settings"] = _settings(latest.get("settings"))
+        attached["config_key"] = _config_key(
+            PROMPT_INJECTION_SUITE,
+            attached["backend"],
+            attached["model"],
+            attached["settings"],
+        )
+        benchmarks[job] = attached
+
+
+def build_run(
+    artifacts: Path,
+    expected: list[str],
+    previous: dict | None,
+    site: Path,
+    history_runs: list[dict] | None = None,
+) -> dict:
     """One history entry for this CI run; a re-run keeps results it did not redo."""
     run_id = os.environ.get("GITHUB_RUN_ID", "local")
     run_attempt = int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
@@ -278,6 +332,7 @@ def build_run(artifacts: Path, expected: list[str], previous: dict | None, site:
     for name in expected:
         if NAME_RX.match(name) and name not in benchmarks:
             benchmarks[name] = _missing_benchmark(name, run_stub, site)
+    _attach_orphan_prompt_injection(benchmarks, history_runs or [])
 
     starts = [b["started_at"] for b in benchmarks.values() if b.get("started_at")]
     server, repo = os.environ.get("GITHUB_SERVER_URL", ""), os.environ.get("GITHUB_REPOSITORY", "")
@@ -361,7 +416,7 @@ def main() -> int:
     runs = history["runs"]
     run_id = os.environ.get("GITHUB_RUN_ID", "local")
     previous = _merge_run_id(runs, run_id)
-    run = build_run(args.artifacts, expected, previous, args.site)
+    run = build_run(args.artifacts, expected, previous, args.site, runs)
     runs = [r for r in runs if r.get("run_id") != run_id] + [run]
     runs.sort(key=lambda r: str(r.get("date", "")))  # a re-run keeps its place
     history = {

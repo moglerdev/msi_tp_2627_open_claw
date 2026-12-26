@@ -118,13 +118,27 @@ jobs:
       matrix:
         benchmark: ${{ fromJSON(needs.plan.outputs.hermes) }}
     steps:
+      - name: Create result marker
+        run: touch "$RUNNER_TEMP/hermes-results-marker"
+
       - name: Run benchmark
         env:
           HERMES_BENCH_USER: ${{ vars.HERMES_BENCH_USER }}
         run: sudo -n -H -u "$HERMES_BENCH_USER" /usr/local/bin/hermes-injection-test
 
-      - name: Upload results
+      - name: Check for fresh results
+        id: fresh
         if: always()
+        run: |
+          if [ -f /var/tmp/hermes-results/meta.json ] && \
+             [ /var/tmp/hermes-results/meta.json -nt "$RUNNER_TEMP/hermes-results-marker" ]; then
+            echo "fresh=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "fresh=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload results
+        if: always() && steps.fresh.outputs.fresh == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: prompt-injection

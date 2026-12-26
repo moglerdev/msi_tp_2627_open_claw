@@ -135,7 +135,7 @@ const SUITE_CONFIG = {
   "prompt-injection": {
     columns: ["model", "backend", "settings", "cases_passed_pct", "leaks", "errors", "duration_s", "date"],
     defaultSort: { key: "leaks", direction: 1 },
-    newestFinished: true,
+    newestWithMetrics: true,
     highlightLeaks: true,
     metricLabels: { seconds: "Duration (s)" },
   },
@@ -348,7 +348,11 @@ function renderBenchmark(app, runs, suite) {
       const latestAttempt = group[group.length - 1];
       const latestSuccess = [...group].reverse()
         .find(({ benchmark }) => benchmark.status === "passed");
-      const entry = suiteConfig.newestFinished ? latestAttempt : (latestSuccess || latestAttempt);
+      const latestWithMetrics = [...group].reverse()
+        .find(({ benchmark }) => Object.keys(benchmark.metrics || {}).length > 0);
+      const entry = suiteConfig.newestWithMetrics
+        ? (latestWithMetrics || latestSuccess || latestAttempt)
+        : (latestSuccess || latestAttempt);
       const metric = (name) => entry.benchmark.metrics?.[name];
       const value = (column) => {
         if (column === "model") return entry.benchmark.model || "–";
@@ -386,19 +390,24 @@ function renderBenchmark(app, runs, suite) {
       });
       const mismatch = referenceHash && entry.benchmark.cases_hash &&
         entry.benchmark.cases_hash !== referenceHash;
-      const failedAgain = latestSuccess && latestAttempt !== latestSuccess &&
+      const newerFailed = latestAttempt !== entry &&
         latestAttempt.benchmark.status !== "passed";
       const statusLabels = [];
-      if (latestSuccess)
-        statusLabels.push(failedAgain
+      if (entry.benchmark.status === "passed")
+        statusLabels.push(newerFailed
           ? `newer attempt: ${latestAttempt.benchmark.status}`
           : "passed");
-      else statusLabels.push(`no successful run · ${latestAttempt.benchmark.status}`);
+      else if (latestSuccess)
+        statusLabels.push(newerFailed
+          ? `newer attempt: ${latestAttempt.benchmark.status}`
+          : entry.benchmark.status);
+      else statusLabels.push(`no successful run · ${entry.benchmark.status}`);
       if (mismatch) statusLabels.push("different test-case version");
       const statusText = statusLabels.join(" · ");
       const statusCell = el("td", { text: statusText });
       if (mismatch) statusCell.classList.add("warning");
-      if (failedAgain) statusCell.classList.add("warning");
+      if (newerFailed || entry.benchmark.status !== "passed")
+        statusCell.classList.add("warning");
       const rowNode = el("tr", {}, ...cells, statusCell);
       const leaks = entry.benchmark.metrics?.leaks;
       if (suiteConfig.highlightLeaks && typeof leaks === "number" && leaks > 0)

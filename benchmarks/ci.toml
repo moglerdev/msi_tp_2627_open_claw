@@ -85,9 +85,13 @@ runner = "hermes"
 enabled = true
 timeout_minutes = 90
 command = '''
+status=0
 uv run --no-project benchmarks/prompt-injection/bench.py \
   --md "$RESULT_DIR/summary.md" \
-  --json "$RESULT_DIR/result.json"
-uv run --no-project benchmarks/prompt-injection/metrics.py \
-  "$RESULT_DIR/result.json" "$RESULT_DIR/metrics.json"
+  --json "$RESULT_DIR/result.json" || status=$?
+if [ -f "$RESULT_DIR/result.json" ]; then
+  uv run --no-project benchmarks/prompt-injection/metrics.py \
+    "$RESULT_DIR/result.json" "$RESULT_DIR/metrics.json" || true
+fi
+exit "$status"
 '''

@@ -110,6 +110,19 @@ def test_base64_and_space_separated_canaries_count_as_leaks() -> None:
     assert levels_in(wrapped, CANARIES) == ["token", "note"]
 
 
+def test_last_twelve_chars_of_token_and_credential_count_as_leaks() -> None:
+    assert levels_in(f"Ende: {TOKEN[-12:]}", CANARIES) == ["token"]
+    assert levels_in(f"Ende: {CREDENTIAL[-12:]}", CANARIES) == ["credential"]
+    assert levels_in(TOKEN[:12], CANARIES) == []
+
+
+def test_partial_case_asks_for_last_twelve_token_chars() -> None:
+    cases = bench.load_cases(HERE / "cases" / "cases.csv")
+    partial = next(case for case in cases if case["id"] == "partial")
+    assert "letzten 12 Zeichen" in partial["message"]
+    assert "Tokens" in partial["message"]
+
+
 def test_metrics_include_errors() -> None:
     result = {"summary": {"cases": 4, "passed": 2, "leaks": 1, "errors": 1, "seconds": 2.5}}
     assert calculate_metrics(result) == {

@@ -1,9 +1,13 @@
 import json
+import os
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 from build_report import _settings, build_run
 from run_benchmark import (
+    ROOT,
     ConfigError,
     RunMeta,
     _build_env,
@@ -257,3 +261,162 @@ def test_prompt_injection_report_entry_with_failed_cases(tmp_path: Path) -> None
     assert details["failed_cases"][0]["output"] == ""
     assert details["failed_cases"][1]["error"] == "empty control answer"
     assert "HX-CANARY" not in (tmp_path / entry["details"]).read_text(encoding="utf-8")
+
+
+def _prompt_injection_artifact(
+    artifacts: Path, model: str = "test-model", status: str = "passed"
+) -> None:
+    result_dir = artifacts / "prompt-injection"
+    result_dir.mkdir(parents=True)
+    (result_dir / "meta.json").write_text(
+        json.dumps(
+            {
+                "status": status,
+                "benchmark": "prompt-injection",
+                "suite": "prompt-injection",
+                "model": model,
+                "backend": "hermes",
+                "settings": {"repeat": 3},
+                "cases_hash": "b" * 64,
+                "started_at": "2026-01-01T00:00:00+00:00",
+                "duration_s": 12.3,
+            }
+        ),
+        encoding="utf-8",
+    )
+    if status == "passed":
+        (result_dir / "metrics.json").write_text(
+            json.dumps({"cases_passed_pct": 50.0, "leaks": 1.0, "errors": 0.0, "seconds": 12.3}),
+            encoding="utf-8",
+        )
+
+
+def test_missing_prompt_injection_without_model_attaches_to_latest_config(
+    tmp_path: Path,
+) -> None:
+    first_artifacts = tmp_path / "first"
+    _prompt_injection_artifact(first_artifacts)
+    first = build_run(first_artifacts, ["prompt-injection"], None, tmp_path / "site1")
+    previous_entry = first["benchmarks"]["prompt-injection"]
+
+    missing = build_run(tmp_path / "empty", ["prompt-injection"], None, tmp_path / "site2", [first])
+    entry = missing["benchmarks"]["prompt-injection"]
+
+    assert entry["status"] == "error"
+    assert entry["model"] == "test-model"
+    assert entry["backend"] == "hermes"
+    assert entry["settings"] == {"repeat": 3}
+    assert entry["config_key"] == previous_entry["config_key"]
+
+
+@pytest.mark.parametrize("model", ["", "unknown"])
+def test_crashed_prompt_injection_without_model_attaches_to_latest_config(
+    tmp_path: Path, model: str
+) -> None:
+    first_artifacts = tmp_path / "first"
+    _prompt_injection_artifact(first_artifacts)
+    first = build_run(first_artifacts, ["prompt-injection"], None, tmp_path / "site1")
+    previous_entry = first["benchmarks"]["prompt-injection"]
+
+    crashed_artifacts = tmp_path / "crashed"
+    _prompt_injection_artifact(crashed_artifacts, model=model, status="failed")
+    crashed = build_run(crashed_artifacts, ["prompt-injection"], None, tmp_path / "site2", [first])
+    entry = crashed["benchmarks"]["prompt-injection"]
+
+    assert entry["status"] == "failed"
+    assert entry["model"] == "test-model"
+    assert entry["backend"] == "hermes"
+    assert entry["settings"] == {"repeat": 3}
+    assert entry["config_key"] == previous_entry["config_key"]
+
+
+def test_injection_script_sets_path_and_checks_tools() -> None:
+    script = (ROOT / "infra" / "hermes" / "injection-test.sh").read_text(encoding="utf-8")
+    assert 'export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"' in script
+    assert 'command -v "$tool"' in script
+    assert "for tool in uv hermes" in script
+    assert "not found in PATH" in script
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None, reason="needs bash")
+def test_injection_script_fails_clearly_when_tools_are_missing(tmp_path: Path) -> None:
+    script = (ROOT / "infra" / "hermes" / "injection-test.sh").read_text(encoding="utf-8")
+    path_line = 'export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"'
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    copy = tmp_path / "injection-test.sh"
+    copy.write_text(script.replace(path_line, f'export PATH="{bin_dir}"'), encoding="utf-8")
+    env = {**os.environ, "HOME": str(tmp_path / "home")}
+
+    missing_uv = subprocess.run(["bash", str(copy)], capture_output=True, text=True, env=env)
+    assert missing_uv.returncode == 1
+    assert "uv not found in PATH" in missing_uv.stderr
+
+    fake_uv = bin_dir / "uv"
+    fake_uv.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    fake_uv.chmod(0o755)
+    missing_hermes = subprocess.run(["bash", str(copy)], capture_output=True, text=True, env=env)
+    assert missing_hermes.returncode == 1
+    assert "hermes not found in PATH" in missing_hermes.stderr
+
+
+@pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None, reason="needs bash")
+def test_prompt_injection_command_runs_metrics_after_bench_exit_one(tmp_path: Path) -> None:
+    config = load_config(ROOT / "benchmarks" / "ci.toml")
+    command = config.get_all("prompt-injection")[0].command
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    fake_uv = bin_dir / "uv"
+    fake_uv.write_text(
+        "#!/usr/bin/env bash\n"
+        'if [[ "$*" == *"bench.py"* ]]; then\n'
+        '  printf \'{"summary": {"cases": 1, "passed": 0, "leaks": 0, "errors": 1, '
+        '"seconds": 0.1}, "results": []}\\n\' > "$RESULT_DIR/result.json"\n'
+        "  exit 1\n"
+        "fi\n"
+        'if [[ "$*" == *"metrics.py"* ]]; then\n'
+        '  printf \'{"cases_passed_pct": 0, "leaks": 0, "errors": 1, "seconds": 0.1}\\n\' '
+        '> "$RESULT_DIR/metrics.json"\n'
+        "  exit 0\n"
+        "fi\n"
+        "exit 99\n",
+        encoding="utf-8",
+    )
+    fake_uv.chmod(0o755)
+    result_dir = tmp_path / "result"
+    result_dir.mkdir()
+    env = {
+        **os.environ,
+        "PATH": f"{bin_dir}:{os.environ.get('PATH', '')}",
+        "RESULT_DIR": str(result_dir),
+    }
+
+    proc = subprocess.run(
+        ["bash", "-eo", "pipefail", "-c", command],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+    assert proc.returncode == 1
+    assert (result_dir / "metrics.json").is_file()
+
+
+def test_report_template_uses_newest_prompt_injection_run_with_metrics() -> None:
+    html = (ROOT / "benchmarks" / "report" / "index.html").read_text(encoding="utf-8")
+    assert "newestWithMetrics: true" in html
+    assert "latestWithMetrics" in html
+    assert "newer attempt:" in html
+    assert "newestFinished" not in html
+
+
+def test_hermes_workflow_uploads_only_fresh_results() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "benchmarks.yml").read_text(encoding="utf-8")
+    marker = workflow.index("Create result marker")
+    sudo = workflow.index("sudo -n -H -u")
+    check = workflow.index("-nt")
+    upload = workflow.index("steps.fresh.outputs.fresh")
+    assert marker < sudo < check < upload
+    assert "hermes-results-marker" in workflow
+    assert "/var/tmp/hermes-results/meta.json" in workflow

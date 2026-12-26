@@ -11,6 +11,15 @@ if [ "$#" -ne 0 ]; then
   exit 2
 fi
 
+export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+
+for tool in uv hermes; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "error: $tool not found in PATH ($PATH)" >&2
+    exit 1
+  fi
+done
+
 REPO_URL="https://github.com/moglerdev/msi_tp_2627_open_claw.git"
 REPO_DIR="${HOME}/.hermes-bench/repo"
 RESULTS_DIR="/var/tmp/hermes-results"
