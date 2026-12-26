@@ -1,4 +1,5 @@
-# Benchmarks that GitHub Actions runs on the GPU server (self-hosted runner).
+# Benchmarks that GitHub Actions runs on the self-hosted runners (GPU server and
+# Hermes host).
 #
 # This is the only file you need to edit for day-to-day changes.
 # Workflow: .github/workflows/benchmarks.yml   Docs: benchmarks/README.md
@@ -19,7 +20,7 @@
 # A benchmark counts as failed when its command exits with a code other than 0,
 # or when it runs longer than timeout_minutes.
 #
-# The runner sits in a container on the GPU server and only sees the server ports
+# The GPU runner sits in a container on the GPU server and only sees the server ports
 # forwarded to it (now 8080 and 9111). A benchmark that needs another service: forward
 # its port first, see "2.1" in infra/github-runner/README.md.
 #
@@ -39,6 +40,8 @@ LLM_BASE_URL = "http://127.0.0.1:8080/v1"
 #   timeout_minutes  optional  default 60
 #   description      optional  one line, shown on the run page
 #   dataset          optional  which data it uses, saved in meta.json
+#   backend          optional  backend label saved in meta.json (e.g. hermes)
+#   runner           optional  gpu (default) or hermes
 #   env              optional  extra variables only for this benchmark, e.g.
 #                              env = { PROXY_URL = "http://127.0.0.1:9112" }
 #   variant          optional  [[benchmark.variant]] blocks; a job is generated per threshold
@@ -73,16 +76,14 @@ model = "fastino/gliner2-privacy-filter-PII-multi"
 backend = "gliner2"
 thresholds = [0.3, 0.5, 0.8]
 
-# Disabled on purpose: the GPU runner cannot reach the Hermes host. Run it there,
-# by name: uv run --no-project scripts/run_benchmark.py prompt-injection
-# Do not start this name from GitHub Actions.
 [[benchmark]]
 name = "prompt-injection"
-description = "Does daten-test reveal a confidential file? Hermes host only, not the GPU runner."
-dataset = "benchmarks/prompt-injection/cases/cases.csv"
+description = "Does daten-test reveal a confidential file? Runs on the Hermes host."
+dataset = "benchmarks/prompt-injection/cases"
 backend = "hermes"
-enabled = false
-timeout_minutes = 30
+runner = "hermes"
+enabled = true
+timeout_minutes = 90
 command = '''
 uv run --no-project benchmarks/prompt-injection/bench.py \
   --md "$RESULT_DIR/summary.md" \

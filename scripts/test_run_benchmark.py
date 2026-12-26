@@ -1,8 +1,16 @@
+import json
 from pathlib import Path
 
 import pytest
-from build_report import _settings
-from run_benchmark import ConfigError, RunMeta, _build_env, _merge_meta_extra, load_config
+from build_report import _settings, build_run
+from run_benchmark import (
+    ConfigError,
+    RunMeta,
+    _build_env,
+    _merge_meta_extra,
+    load_config,
+    print_matrix,
+)
 
 
 def test_variants_expand_thresholds_and_set_job_environment(tmp_path: Path) -> None:
@@ -125,3 +133,56 @@ def test_hermes_backend_does_not_set_pii_environment(tmp_path: Path) -> None:
 def test_build_report_settings_keeps_values() -> None:
     assert _settings({"repeat": 3}) == {"repeat": 3}
     assert _settings(None) == {}
+
+
+def test_runner_defaults_to_gpu_and_rejects_unknown(tmp_path: Path) -> None:
+    config_file = tmp_path / "ci.toml"
+    config_file.write_text(
+        '[[benchmark]]\nname = "simple"\ncommand = "true"\n'
+        '[[benchmark]]\nname = "remote"\ncommand = "true"\nrunner = "hermes"\n',
+        encoding="utf-8",
+    )
+    config = load_config(config_file)
+    assert [b.runner for b in config.benchmarks] == ["gpu", "hermes"]
+
+    config_file.write_text(
+        '[[benchmark]]\nname = "bad"\ncommand = "true"\nrunner = "cloud"\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ConfigError):
+        load_config(config_file)
+
+
+def test_matrix_contains_name_and_runner_and_plain_expected_names(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    config_file = tmp_path / "ci.toml"
+    config_file.write_text(
+        '[[benchmark]]\nname = "gpu-job"\ncommand = "true"\n'
+        '[[benchmark]]\nname = "hermes-job"\ncommand = "true"\nrunner = "hermes"\n'
+        '[[benchmark]]\nname = "off"\ncommand = "true"\nenabled = false\n',
+        encoding="utf-8",
+    )
+    output = tmp_path / "github_output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+
+    print_matrix(load_config(config_file), "")
+
+    entries = json.loads(capsys.readouterr().out.strip())
+    assert entries == [
+        {"name": "gpu-job", "runner": "gpu"},
+        {"name": "hermes-job", "runner": "hermes"},
+    ]
+    values = dict(line.split("=", 1) for line in output.read_text().splitlines())
+    assert json.loads(values["benchmarks"]) == entries
+    assert json.loads(values["expected"]) == ["gpu-job", "hermes-job"]
+    assert json.loads(values["gpu"]) == [{"name": "gpu-job", "runner": "gpu"}]
+    assert json.loads(values["hermes"]) == [{"name": "hermes-job", "runner": "hermes"}]
+
+
+def test_missing_hermes_result_is_recorded_as_error(tmp_path: Path) -> None:
+    run = build_run(tmp_path / "artifacts", ["prompt-injection"], None, tmp_path)
+    entry = run["benchmarks"]["prompt-injection"]
+    assert entry["status"] == "error"
+    assert entry["backend"] == "hermes"
+    assert entry["suite"] == "prompt-injection"

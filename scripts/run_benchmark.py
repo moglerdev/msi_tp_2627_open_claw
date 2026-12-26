@@ -39,6 +39,7 @@ RESULTS = ROOT / "benchmarks" / "results"
 NAME_RX = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 VARIANT_ID_RX = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 BACKENDS = {"service", "gliner2", "gliner"}
+RUNNERS = {"gpu", "hermes"}
 BENCHMARK_KEYS = {
     "name",
     "command",
@@ -48,6 +49,7 @@ BENCHMARK_KEYS = {
     "dataset",
     "env",
     "backend",
+    "runner",
     "variant",
 }
 VARIANT_KEYS = {"id", "model", "backend", "thresholds"}
@@ -74,6 +76,7 @@ class Benchmark:
     env: dict[str, str] = field(default_factory=dict)
     model: str = ""
     backend: str = ""
+    runner: str = "gpu"
     settings: dict[str, int | float] = field(default_factory=dict)
 
 
@@ -162,6 +165,9 @@ def _benchmark(raw: object, index: int) -> Benchmark | list[Benchmark]:
     for key in ("description", "dataset", "backend"):
         if not isinstance(raw.get(key, ""), str):
             raise ConfigError(f"{where}: {key} must be text in quotes")
+    runner = raw.get("runner", "gpu")
+    if not isinstance(runner, str) or runner not in RUNNERS:
+        raise ConfigError(f"{where}: runner must be one of {', '.join(sorted(RUNNERS))}")
     base = Benchmark(
         name=name,
         suite=name,
@@ -172,6 +178,7 @@ def _benchmark(raw: object, index: int) -> Benchmark | list[Benchmark]:
         dataset=raw.get("dataset", ""),
         env=_env_table(raw.get("env", {}), where),
         backend=raw.get("backend", "").strip(),
+        runner=runner,
     )
     raw_variants = raw.get("variant", [])
     if not isinstance(raw_variants, list):
@@ -244,6 +251,7 @@ def _benchmark(raw: object, index: int) -> Benchmark | list[Benchmark]:
                     },
                     model=variant.model,
                     backend=variant.backend,
+                    runner=base.runner,
                     settings={"threshold": threshold},
                 )
             )
@@ -565,25 +573,29 @@ def _run_one_benchmark(cfg: Config, bench: Benchmark) -> int:
 
 
 def print_matrix(cfg: Config, only: str) -> None:
-    """CI: print the benchmark names to run as JSON and hand them to the workflow."""
-    names = (
-        [b.name for b in cfg.get_all(only)]
-        if only
-        else [b.name for b in cfg.benchmarks if b.enabled]
-    )
-    if not names:
+    """CI: print the benchmark jobs with their runner as JSON and hand them to the workflow."""
+    jobs = cfg.get_all(only) if only else [b for b in cfg.benchmarks if b.enabled]
+    if not jobs:
         raise ConfigError("no enabled benchmark in the config, nothing to run")
-    value = json.dumps(names)
+    entries = [{"name": b.name, "runner": b.runner} for b in jobs]
+    names = [b.name for b in jobs]
+    value = json.dumps(entries)
     print(value)
     _github_output("benchmarks", value)
+    _github_output("expected", json.dumps(names))
+    _github_output("gpu", json.dumps([e for e in entries if e["runner"] == "gpu"]))
+    _github_output("hermes", json.dumps([e for e in entries if e["runner"] == "hermes"]))
 
 
 def print_list(cfg: Config) -> None:
-    print(f"{'NAME':<58} {'ENABLED':<8} {'TIMEOUT':<8} DESCRIPTION")
+    print(f"{'NAME':<58} {'ENABLED':<8} {'RUNNER':<8} {'TIMEOUT':<8} DESCRIPTION")
     for b in cfg.benchmarks:
         enabled = "yes" if b.enabled else "no"
         details = f"{b.backend} · {b.model} · {b.settings}" if b.backend else ""
-        print(f"{b.name:<58} {enabled:<8} {b.timeout_minutes:>4} min {b.description} {details}")
+        print(
+            f"{b.name:<58} {enabled:<8} {b.runner:<8} {b.timeout_minutes:>4} min "
+            f"{b.description} {details}"
+        )
     if cfg.env:
         print("\n[env] " + ", ".join(f"{k}={v}" for k, v in cfg.env.items()))
 
@@ -599,7 +611,7 @@ def main() -> int:
         nargs="?",
         const="",
         metavar="NAME",
-        help="CI: JSON list of enabled benchmarks (or only NAME, even if disabled)",
+        help="CI: JSON list of enabled benchmark jobs with runner (or only NAME)",
     )
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help=argparse.SUPPRESS)
     args = ap.parse_args()
