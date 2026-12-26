@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "gliner>=0.2",
     "gliner2[local]>=1.2",
-    "torch>=2.6",
+    "torch>=2.6,<2.16",
 ]
 
 [tool.uv]

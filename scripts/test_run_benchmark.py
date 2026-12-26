@@ -2,6 +2,7 @@ import json
 import os
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -412,17 +413,29 @@ def test_report_template_uses_newest_prompt_injection_run_with_metrics() -> None
     assert "newestFinished" not in html
 
 
-def test_ci_config_runs_only_service_pseudonymization_variants() -> None:
+def test_ci_config_runs_service_and_local_pseudonymization_variants() -> None:
     config = load_config(ROOT / "benchmarks" / "ci.toml")
     jobs = config.get_all("pseudonymization")
-
-    assert [job.name for job in jobs] == [
-        "pseudonymization--service--t0_3",
-        "pseudonymization--service--t0_5",
-        "pseudonymization--service--t0_8",
+    variants = [
+        ("service", "service", "fastino/gliner2-privacy-filter-PII-multi"),
+        ("gliner2-pii-local", "gliner2", "fastino/gliner2-privacy-filter-PII-multi"),
+        ("gliner-multi-pii-v1", "gliner", "urchade/gliner_multi_pii-v1"),
+        ("gliner-multi-pii-domains-v1", "gliner", "E3-JSI/gliner-multi-pii-domains-v1"),
+        ("gliner-pii-small-v1-0", "gliner", "knowledgator/gliner-pii-small-v1.0"),
+        ("gliner-pii-base-v1-0", "gliner", "knowledgator/gliner-pii-base-v1.0"),
     ]
-    assert {job.backend for job in jobs} == {"service"}
-    assert [job.settings["threshold"] for job in jobs] == [0.3, 0.5, 0.8]
+    expected_names = [
+        f"pseudonymization--{variant_id}--t0_{int(threshold * 10)}"
+        for variant_id, _, _ in variants
+        for threshold in (0.3, 0.5, 0.8)
+    ]
+
+    assert [job.name for job in jobs] == expected_names
+    assert [(job.backend, job.model) for job in jobs[::3]] == [
+        (backend, model) for _, backend, model in variants
+    ]
+    for index in range(0, len(jobs), 3):
+        assert [job.settings["threshold"] for job in jobs[index : index + 3]] == [0.3, 0.5, 0.8]
 
 
 def test_local_pseudonymization_backends_remain_available() -> None:
@@ -431,11 +444,27 @@ def test_local_pseudonymization_backends_remain_available() -> None:
     assert {"service", "gliner2", "gliner"} <= BACKENDS
 
 
-def test_report_template_hides_non_service_pseudonymization_rows() -> None:
+def test_report_template_shows_service_and_local_pseudonymization_rows() -> None:
     html = (ROOT / "benchmarks" / "report" / "index.html").read_text(encoding="utf-8")
     assert '"pseudonymization": {' in html
-    assert 'allowedBackends: ["service"]' in html
+    assert 'allowedBackends: ["service", "gliner", "gliner2"]' in html
     assert "suiteConfig.allowedBackends" in html
+
+
+def test_pseudonymization_pins_torch_below_216() -> None:
+    project = tomllib.loads(
+        (ROOT / "benchmarks" / "pseudonymization" / "pyproject.toml").read_text(encoding="utf-8")
+    )
+    assert "torch>=2.6,<2.16" in project["project"]["dependencies"]
+
+    lock = tomllib.loads(
+        (ROOT / "benchmarks" / "pseudonymization" / "uv.lock").read_text(encoding="utf-8")
+    )
+    versions = {package["version"] for package in lock["package"] if package["name"] == "torch"}
+    assert versions
+    for version in versions:
+        major, minor = (int(part) for part in version.split("+")[0].split(".")[:2])
+        assert (2, 6) <= (major, minor) < (2, 16)
 
 
 def test_hermes_workflow_uploads_only_fresh_results() -> None:
