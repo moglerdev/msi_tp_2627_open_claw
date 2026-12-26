@@ -35,6 +35,7 @@ on:
       - "packages/**"
       - "scripts/run_benchmark.py"
       - "scripts/build_report.py"
+      - "infra/hermes/injection-test.sh"
       - ".github/workflows/benchmarks.yml"
 
 # Never trigger this workflow on "pull_request": the repo is public and the
@@ -55,6 +56,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       benchmarks: ${{ steps.list.outputs.benchmarks }}
+      expected: ${{ steps.list.outputs.expected }}
+      gpu: ${{ steps.list.outputs.gpu }}
+      hermes: ${{ steps.list.outputs.hermes }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -64,15 +68,16 @@ jobs:
         run: uv run --no-project scripts/run_benchmark.py --matrix "$ONLY"
 
   run:
-    name: ${{ matrix.benchmark }}
+    name: ${{ matrix.benchmark.name }}
     needs: plan
+    if: needs.plan.outputs.gpu != '[]'
     runs-on: [self-hosted, gpu]
     timeout-minutes: 360 # hard limit per benchmark; the real one is timeout_minutes in ci.toml
     strategy:
       fail-fast: false # one failing benchmark does not stop the others
       max-parallel: 1 # one after another, so they don't skew each other's numbers
       matrix:
-        benchmark: ${{ fromJSON(needs.plan.outputs.benchmarks) }}
+        benchmark: ${{ fromJSON(needs.plan.outputs.gpu) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -83,7 +88,7 @@ jobs:
       - name: Run benchmark
         id: bench
         env:
-          BENCHMARK: ${{ matrix.benchmark }}
+          BENCHMARK: ${{ matrix.benchmark.name }}
           # Secrets go here, created under Settings -> Secrets and variables -> Actions.
           # A secret that does not exist is just empty; ci.toml [env] is used then.
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -94,17 +99,46 @@ jobs:
         if: always() && steps.bench.outputs.result_dir != ''
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.benchmark }}
+          name: ${{ matrix.benchmark.name }}
           path: ${{ steps.bench.outputs.result_dir }}
           retention-days: 90
+
+  # Runs on the Hermes host. The runner user may only start the wrapper script
+  # through sudo; the script clones main, runs the benchmark as the Hermes user
+  # and copies the newest result to /var/tmp/hermes-results.
+  run-hermes:
+    name: ${{ matrix.benchmark.name }}
+    needs: plan
+    if: needs.plan.outputs.hermes != '[]'
+    runs-on: [self-hosted, hermes]
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        benchmark: ${{ fromJSON(needs.plan.outputs.hermes) }}
+    steps:
+      - name: Run benchmark
+        env:
+          HERMES_BENCH_USER: ${{ vars.HERMES_BENCH_USER }}
+        run: sudo -n -H -u "$HERMES_BENCH_USER" /usr/local/bin/hermes-injection-test
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: prompt-injection
+          path: /var/tmp/hermes-results
+          retention-days: 90
+          if-no-files-found: warn
 
   # Status page on GitHub Pages: adds this run to history.json in the gh-pages branch
   # and rebuilds the page from benchmarks/report/index.html (scripts/build_report.py).
   # Runs in the GitHub cloud, so the GPU runner itself never gets write access.
   report:
     name: Publish status page
-    needs: [plan, run]
-    if: always() && needs.plan.result == 'success' # also after failed benchmarks
+    needs: [plan, run, run-hermes]
+    if: always() && needs.plan.result == 'success' # also after failed or skipped benchmarks
     runs-on: ubuntu-latest
     permissions:
       contents: write # push to the gh-pages branch
@@ -135,7 +169,7 @@ jobs:
 
       - name: Build page
         env:
-          EXPECTED: ${{ needs.plan.outputs.benchmarks }}
+          EXPECTED: ${{ needs.plan.outputs.expected }}
         run: >-
           uv run --no-project scripts/build_report.py
           --artifacts artifacts --site site --expected "$EXPECTED"
