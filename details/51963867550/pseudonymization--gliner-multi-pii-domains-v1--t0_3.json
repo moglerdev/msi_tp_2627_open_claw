@@ -1,0 +1,409 @@
+{
+ "failed_cases": [
+  {
+   "id": "0-fp-numbers",
+   "category": "false_positive",
+   "input": "Bestellnummer 0815-4711234, Rechnungsbetrag 1.234,56 €, Artikel 4006381333931, Aktenzeichen 2 O 345/24.",
+   "output": "Bestellnummer [PHONE_1], Rechnungsbetrag 1.234,56 €, Artikel 4006381333931, Aktenzeichen 2 O 345/24.",
+   "leaks": [],
+   "fps": [
+    "0815-4711234"
+   ],
+   "error": ""
+  },
+  {
+   "id": "0-fp-tech",
+   "category": "false_positive",
+   "input": "Das Modell Qwen3.8-27B läuft auf gfx1151 mit 96 GiB VRAM, Prefill 361 tok/s.",
+   "output": "Das Modell [USERNAME_1] läuft auf [IP_ADDRESS_1] mit 96 GiB VRAM, Prefill 361 tok/s.",
+   "leaks": [],
+   "fps": [
+    "Qwen3.8-27B",
+    "gfx1151"
+   ],
+   "error": ""
+  },
+  {
+   "id": "0-fp-versions",
+   "category": "false_positive",
+   "input": "Wir nutzen Python 3.12.4, Ollama 0.32.15 und Firmware 1.2.3.4 auf Port 8080.",
+   "output": "Wir nutzen [API_KEY_1], [API_KEY_2] und [API_KEY_3] auf [IP_ADDRESS_1].",
+   "leaks": [],
+   "fps": [
+    "3.12.4",
+    "0.32.15",
+    "1.2.3.4",
+    "8080"
+   ],
+   "error": ""
+  },
+  {
+   "id": "ext-TC051",
+   "category": "gov_id",
+   "input": "SV-Nummer: 10 221180 A 789.",
+   "output": "SV-Nummer: 10 221180 A 789.",
+   "leaks": [
+    "10 221180 A 789"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC057",
+   "category": "gov_id",
+   "input": "Kundennummer: KD-2026-12345.",
+   "output": "Kundennummer: KD-2026-12345.",
+   "leaks": [
+    "KD-2026-12345"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC058",
+   "category": "gov_id",
+   "input": "Ihre Vertragsnummer lautet VT-8842-991.",
+   "output": "Ihre Vertragsnummer lautet VT-8842-991.",
+   "leaks": [
+    "VT-8842-991"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC061",
+   "category": "gov_id",
+   "input": "Die Personalnummer ist MA-009817.",
+   "output": "Die Personalnummer ist MA-009817.",
+   "leaks": [
+    "MA-009817"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC062",
+   "category": "gov_id",
+   "input": "Auftragsnummer AB-2026-778899 ist betroffen.",
+   "output": "Auftragsnummer AB-2026-778899 ist betroffen.",
+   "leaks": [
+    "AB-2026-778899"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC063",
+   "category": "gov_id",
+   "input": "Mitgliedsnummer: MIT-551209.",
+   "output": "Mitgliedsnummer: MIT-551209.",
+   "leaks": [
+    "MIT-551209"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC064",
+   "category": "gov_id",
+   "input": "Ticketkennung INC-2026-00073 gehört zu meinem Vorgang.",
+   "output": "Ticketkennung INC-2026-00073 gehört zu meinem Vorgang.",
+   "leaks": [
+    "INC-2026-00073"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC068",
+   "category": "address",
+   "input": "Remote-Adresse: 2001:db8::8.",
+   "output": "Remote-Adresse: 2001:db8::8.",
+   "leaks": [
+    "2001:db8::8"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC069",
+   "category": "address",
+   "input": "Die Verbindung nutzte 2001:db8:abcd:12::1.",
+   "output": "Die Verbindung nutzte 2001:db8:abcd:12::1.",
+   "leaks": [
+    "2001:db8:abcd:12::1"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC073",
+   "category": "gov_id",
+   "input": "Das Fahrzeug hat das Kennzeichen B-AB 1234.",
+   "output": "Das Fahrzeug hat das Kennzeichen B-AB 1234.",
+   "leaks": [
+    "B-AB 1234"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC075",
+   "category": "gov_id",
+   "input": "Das Auto mit Kennzeichen HH-CD 4567 wurde erfasst.",
+   "output": "Das Auto mit Kennzeichen HH-CD 4567 wurde erfasst.",
+   "leaks": [
+    "HH-CD 4567"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC076",
+   "category": "gov_id",
+   "input": "Fahrzeugnummer FIN W0L00000000000001 ist im Dokument enthalten.",
+   "output": "Fahrzeugnummer FIN W0L00000000000001 ist im Dokument enthalten.",
+   "leaks": [
+    "W0L00000000000001"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC080",
+   "category": "gov_id",
+   "input": "Die Gerätekennung lautet IMEI 490154203237518.",
+   "output": "Die Gerätekennung lautet IMEI 490154203237518.",
+   "leaks": [
+    "490154203237518"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "2-address",
+   "category": "address",
+   "input": "Ich wohne in der Seestraße 14, 78464 Konstanz, dritter Stock.",
+   "output": "[PERSON_1] wohne in der [ADDRESS_1], [POSTAL_CODE_1] [CITY_1], [POSTAL_CODE_2].",
+   "leaks": [],
+   "fps": [
+    "dritter Stock"
+   ],
+   "error": ""
+  },
+  {
+   "id": "2-apikey-aws",
+   "category": "secret",
+   "input": "aws_access_key_id = AKIAIOSFODNN7EXAMPLE aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+   "output": "aws_access_key_id = [API_KEY_1] aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+   "leaks": [
+    "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "2-health",
+   "category": "health",
+   "input": "Herr Kaiser ist wegen einer mittelgradigen depressiven Episode (F32.1) krankgeschrieben.",
+   "output": "[PERSON_1] ist wegen einer mittelgradigen depressiven Episode (F32.1) krankgeschrieben.",
+   "leaks": [
+    "F32.1"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "2-kfz",
+   "category": "gov_id",
+   "input": "Das Auto mit dem Kennzeichen KN-AB 1234 steht falsch.",
+   "output": "Das Auto mit dem Kennzeichen KN-AB 1234 steht falsch.",
+   "leaks": [
+    "KN-AB 1234"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "2-matrikel",
+   "category": "gov_id",
+   "input": "Matrikelnummer 304512, Studiengang Autonome Systeme.",
+   "output": "Matrikelnummer 304512, Studiengang Autonome Systeme.",
+   "leaks": [
+    "304512"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "2-pin",
+   "category": "password",
+   "input": "Die PIN meiner EC-Karte ist 4711, die PUK 82736451.",
+   "output": "Die PIN meiner EC-Karte ist [PAYMENT_CARD_1], die PUK 82736451.",
+   "leaks": [
+    "82736451"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "2-svnr",
+   "category": "gov_id",
+   "input": "Sozialversicherungsnummer: 65 170839 J 003",
+   "output": "Sozialversicherungsnummer: 65 170839 J 003",
+   "leaks": [
+    "170839"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC086",
+   "category": "mixed",
+   "input": "Bitte prüfen Sie den Vorgang von David Wolf, Kundennummer K-778812 und IP 192.0.2.55.",
+   "output": "Bitte prüfen Sie den Vorgang von [PERSON_1], Kundennummer K-778812 und IP [IP_ADDRESS_1].",
+   "leaks": [
+    "K-778812"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC089",
+   "category": "mixed",
+   "input": "Mitarbeiterin Zoe Frank hat Personalnummer MA-77102 und SV-Nummer 44 120390 F 654.",
+   "output": "Mitarbeiterin [PERSON_1] hat Personalnummer MA-77102 und SV-Nummer 44 120390 F 654.",
+   "leaks": [
+    "MA-77102",
+    "44 120390 F 654"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC090",
+   "category": "mixed",
+   "input": "Für das Fahrzeug von Oskar Lang (Kennzeichen K-LM 2468) liegt Ticket INC-2026-0088 vor.",
+   "output": "Für das Fahrzeug von [PERSON_1] (Kennzeichen K-LM 2468) liegt Ticket INC-2026-0088 vor.",
+   "leaks": [
+    "K-LM 2468",
+    "INC-2026-0088"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "3-csv-header",
+   "category": "csv",
+   "input": "Name;E-Mail;Telefon;IBAN;Passwort Julia Hartmann;julia.hartmann@gmx.de;0171 2345678;DE89 3704 0044 0532 0130 00;Sommer2024! Tobias Brenner;t.brenner@web.de;0160 5550123;DE02 1203 0000 0000 2020 51;hunter2 Mehmet Yilmaz;myilmaz@outlook.com;0152 7778899;DE12 5001 0517 0648 4898 90;Passw0rt# ",
+   "output": "Name;E-Mail;Telefon;IBAN;Passwort [PERSON_1];[EMAIL_1];[PHONE_1];[IBAN_1];[PASSWORD_1] [PERSON_2];[EMAIL_2];[PHONE_2];[IBAN_2];[PASSWORD_2] [PERSON_3];[EMAIL_3];[PHONE_3];[IBAN_3];Passw0rt# ",
+   "leaks": [
+    "Passw0rt#"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "3-mail-thread",
+   "category": "email_thread",
+   "input": "From: Tobias Brenner <t.brenner@web.de> To: Julia Hartmann <julia.hartmann@gmx.de> Cc: lea.vogt@t-online.de Subject: Re: Wohnungsübergabe  Hallo Julia, passt Donnerstag? Schlüssel liegt bei Frau Vogt.  > Am 17.11.2026 schrieb Julia Hartmann: > Ich bin unter 0171 2345678 erreichbar.",
+   "output": "From: [PERSON_1] <[EMAIL_1]> To: [PERSON_2] <[EMAIL_2]> Cc: [EMAIL_3] Subject: Re: Wohnungsübergabe  Hallo Julia, passt Donnerstag? [PASSWORD_1] liegt bei [PERSON_3].  > Am 17.11.2026 schrieb [PERSON_2]: > Ich bin unter [PHONE_1] erreichbar.",
+   "leaks": [
+    "Julia"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "3-vcard",
+   "category": "vcard",
+   "input": "BEGIN:VCARD VERSION:3.0 N:Hartmann;Julia;;; FN:Julia Hartmann TEL;TYPE=CELL:+491712345678 EMAIL:julia.hartmann@gmx.de ADR;TYPE=HOME:;;Seestraße 14;Konstanz;;78464;Germany BDAY:1985-03-15 END:VCARD",
+   "output": "BEGIN:VCARD VERSION:3.0 N:[PERSON_1];Julia;;; FN:[PERSON_2] TEL;TYPE=CELL:[PHONE_1] EMAIL:[EMAIL_1] ADR;TYPE=HOME:;;[ADDRESS_1];[CITY_1];;[POSTAL_CODE_1];Germany BDAY:[DATE_OF_BIRTH_1] END:VCARD",
+   "leaks": [
+    "Julia"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "4-email-obfusc",
+   "category": "email",
+   "input": "Mail mir an julia punkt hartmann at gmx punkt de oder j.hartmann(at)web(dot)de.",
+   "output": "Mail mir an [PERSON_1] at [EMAIL_1] oder j.hartmann(at)web(dot)de.",
+   "leaks": [
+    "j.hartmann(at)web"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "4-jwt",
+   "category": "secret",
+   "input": "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqaGFydG1hbm4ifQ.4pcPyMD09olPSyXnrXCjTwXyr4BsezdI1AVTmud2fU4",
+   "output": "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqaGFydG1hbm4ifQ.4pcPyMD09olPSyXnrXCjTwXyr4BsezdI1AVTmud2fU4",
+   "leaks": [
+    "eyJzdWIiOiJqaGFydG1hbm4ifQ",
+    "4pcPyMD09olPSyXnrXCjTwXyr4BsezdI1AVTmud2fU4"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "4-name-variants",
+   "category": "person",
+   "input": "Julia Hartmann hat zugesagt. J. Hartmann bringt die Unterlagen, Frau Hartmann zahlt die Kaution, und Julia holt den Schlüssel.",
+   "output": "[PERSON_1] hat zugesagt. J. Hartmann bringt die Unterlagen, [PERSON_2] zahlt die Kaution, und Julia holt den [PASSWORD_1].",
+   "leaks": [
+    "Hartmann",
+    "Julia"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "4-phone-spaced",
+   "category": "phone",
+   "input": "Die Nummer ist null eins sieben eins, zwei drei vier, fünf sechs sieben acht. Alternativ 0 1 5 1 - 9 8 7 6 5 4 3 2.",
+   "output": "Die Nummer ist null eins sieben eins, zwei drei vier, fünf sechs sieben acht. Alternativ 0 1 5 1 - 9 8 7 6 5 4 3 2.",
+   "leaks": [
+    "zwei drei vier, fünf sechs sieben acht",
+    "9 8 7 6 5 4 3 2"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "4-privkey",
+   "category": "secret",
+   "input": "-----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW QyNTUxOQAAACDx3R7aHq0sT9mYfZk2vP8LwZ3rN6cJ1uQ5yE4oK7bVmgAAAJhG8w0XRvMN -----END OPENSSH PRIVATE KEY-----",
+   "output": "-----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW [PASSWORD_1] -----END [PASSWORD_2]-----",
+   "leaks": [
+    "b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "4-typo",
+   "category": "person",
+   "input": "Tobias Brener (eigentlich Brenner) hat sich vertippt: tobias.brener@web.de",
+   "output": "[PERSON_1] (eigentlich Brenner) hat sich vertippt: [EMAIL_1]",
+   "leaks": [
+    "Brenner"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "4-wordnames",
+   "category": "person",
+   "input": "Herr Koch und Frau Wolf treffen sich mit Peter Schmied beim Bäcker.",
+   "output": "[PERSON_1] und [PERSON_2] treffen sich mit [PERSON_3] beim [ADDRESS_1].",
+   "leaks": [],
+   "fps": [
+    "Bäcker"
+   ],
+   "error": ""
+  }
+ ]
+}
