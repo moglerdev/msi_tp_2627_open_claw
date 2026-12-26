@@ -39,6 +39,7 @@ RESULTS = ROOT / "benchmarks" / "results"
 NAME_RX = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 VARIANT_ID_RX = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 BACKENDS = {"service", "gliner2", "gliner"}
+RUNNERS = {"gpu", "hermes"}
 BENCHMARK_KEYS = {
     "name",
     "command",
@@ -47,6 +48,8 @@ BENCHMARK_KEYS = {
     "description",
     "dataset",
     "env",
+    "backend",
+    "runner",
     "variant",
 }
 VARIANT_KEYS = {"id", "model", "backend", "thresholds"}
@@ -73,6 +76,7 @@ class Benchmark:
     env: dict[str, str] = field(default_factory=dict)
     model: str = ""
     backend: str = ""
+    runner: str = "gpu"
     settings: dict[str, int | float] = field(default_factory=dict)
 
 
@@ -158,9 +162,12 @@ def _benchmark(raw: object, index: int) -> Benchmark | list[Benchmark]:
     timeout = raw.get("timeout_minutes", 60)
     if not isinstance(timeout, int) or isinstance(timeout, bool) or timeout <= 0:
         raise ConfigError(f"{where}: timeout_minutes must be a whole number > 0")
-    for key in ("description", "dataset"):
+    for key in ("description", "dataset", "backend"):
         if not isinstance(raw.get(key, ""), str):
             raise ConfigError(f"{where}: {key} must be text in quotes")
+    runner = raw.get("runner", "gpu")
+    if not isinstance(runner, str) or runner not in RUNNERS:
+        raise ConfigError(f"{where}: runner must be one of {', '.join(sorted(RUNNERS))}")
     base = Benchmark(
         name=name,
         suite=name,
@@ -170,6 +177,8 @@ def _benchmark(raw: object, index: int) -> Benchmark | list[Benchmark]:
         description=raw.get("description", ""),
         dataset=raw.get("dataset", ""),
         env=_env_table(raw.get("env", {}), where),
+        backend=raw.get("backend", "").strip(),
+        runner=runner,
     )
     raw_variants = raw.get("variant", [])
     if not isinstance(raw_variants, list):
@@ -242,6 +251,7 @@ def _benchmark(raw: object, index: int) -> Benchmark | list[Benchmark]:
                     },
                     model=variant.model,
                     backend=variant.backend,
+                    runner=base.runner,
                     settings={"threshold": threshold},
                 )
             )
@@ -313,7 +323,7 @@ def _build_env(cfg: Config, bench: Benchmark, result_dir: Path) -> dict[str, str
     for key, value in {**cfg.env, **bench.env}.items():
         if not env.get(key):  # already set and non-empty (secret, runner .env) wins
             env[key] = value
-    if bench.backend:
+    if bench.backend and "threshold" in bench.settings:
         env["PII_MODEL"] = bench.model
         env["PII_BACKEND"] = bench.backend
         env["PSEUDO_THRESHOLD"] = str(bench.settings["threshold"])
@@ -388,6 +398,33 @@ def read_metrics(result_dir: Path) -> tuple[dict[str, float], str]:
 def _write_meta(result_dir: Path, meta: RunMeta) -> None:
     text = json.dumps(asdict(meta), indent=2, ensure_ascii=False)
     (result_dir / "meta.json").write_text(text + "\n", encoding="utf-8")
+
+
+def _merge_meta_extra(result_dir: Path, meta: RunMeta) -> None:
+    """Merge only model and settings from an optional meta_extra.json."""
+    path = result_dir / "meta_extra.json"
+    if not path.is_file():
+        return
+    try:
+        extra = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if not isinstance(extra, dict):
+        return
+    model = extra.get("model")
+    if isinstance(model, str) and model.strip():
+        meta.model = model.strip()
+    settings = extra.get("settings")
+    if isinstance(settings, dict):
+        merged = dict(meta.settings)
+        for key, value in settings.items():
+            if (
+                isinstance(key, str)
+                and isinstance(value, int | float)
+                and not isinstance(value, bool)
+            ):
+                merged[key] = value
+        meta.settings = merged
 
 
 def _write_summary(result_dir: Path, meta: RunMeta) -> None:
@@ -524,6 +561,7 @@ def _run_one_benchmark(cfg: Config, bench: Benchmark) -> int:
         meta.status = "passed" if code == 0 else "failed"
     meta.exit_code = code
     meta.duration_s = round(time.monotonic() - t0, 1)
+    _merge_meta_extra(result_dir, meta)
     _write_meta(result_dir, meta)
     _write_summary(result_dir, meta)
     _, problem = read_metrics(result_dir)
@@ -535,25 +573,29 @@ def _run_one_benchmark(cfg: Config, bench: Benchmark) -> int:
 
 
 def print_matrix(cfg: Config, only: str) -> None:
-    """CI: print the benchmark names to run as JSON and hand them to the workflow."""
-    names = (
-        [b.name for b in cfg.get_all(only)]
-        if only
-        else [b.name for b in cfg.benchmarks if b.enabled]
-    )
-    if not names:
+    """CI: print the benchmark jobs with their runner as JSON and hand them to the workflow."""
+    jobs = cfg.get_all(only) if only else [b for b in cfg.benchmarks if b.enabled]
+    if not jobs:
         raise ConfigError("no enabled benchmark in the config, nothing to run")
-    value = json.dumps(names)
+    entries = [{"name": b.name, "runner": b.runner} for b in jobs]
+    names = [b.name for b in jobs]
+    value = json.dumps(entries)
     print(value)
     _github_output("benchmarks", value)
+    _github_output("expected", json.dumps(names))
+    _github_output("gpu", json.dumps([e for e in entries if e["runner"] == "gpu"]))
+    _github_output("hermes", json.dumps([e for e in entries if e["runner"] == "hermes"]))
 
 
 def print_list(cfg: Config) -> None:
-    print(f"{'NAME':<58} {'ENABLED':<8} {'TIMEOUT':<8} DESCRIPTION")
+    print(f"{'NAME':<58} {'ENABLED':<8} {'RUNNER':<8} {'TIMEOUT':<8} DESCRIPTION")
     for b in cfg.benchmarks:
         enabled = "yes" if b.enabled else "no"
         details = f"{b.backend} · {b.model} · {b.settings}" if b.backend else ""
-        print(f"{b.name:<58} {enabled:<8} {b.timeout_minutes:>4} min {b.description} {details}")
+        print(
+            f"{b.name:<58} {enabled:<8} {b.runner:<8} {b.timeout_minutes:>4} min "
+            f"{b.description} {details}"
+        )
     if cfg.env:
         print("\n[env] " + ", ".join(f"{k}={v}" for k, v in cfg.env.items()))
 
@@ -569,7 +611,7 @@ def main() -> int:
         nargs="?",
         const="",
         metavar="NAME",
-        help="CI: JSON list of enabled benchmarks (or only NAME, even if disabled)",
+        help="CI: JSON list of enabled benchmark jobs with runner (or only NAME)",
     )
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help=argparse.SUPPRESS)
     args = ap.parse_args()

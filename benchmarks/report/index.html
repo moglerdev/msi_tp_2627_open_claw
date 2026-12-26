@@ -86,6 +86,7 @@
                     padding: 10px; border-radius: 6px; background: var(--bg); font: inherit;
                     font-size: 13px; }
   .failed-case mark { border-radius: 2px; padding: 0 2px; }
+  tr.leak-row td { background: color-mix(in srgb, var(--failed) 10%, var(--card)); }
   .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px;
           border-radius: 999px; color: #fff; margin-bottom: 8px; }
   .s-passed { background: var(--passed); } .s-failed { background: var(--failed); }
@@ -126,6 +127,17 @@ const CONFIG = {
     cases_passed_pct: "Cases passed (%)",
     false_alarms: "False alarms",
     seconds: "Detection time (s)",
+  },
+};
+
+// Per-suite table and detail settings. Anything not listed uses the defaults above.
+const SUITE_CONFIG = {
+  "prompt-injection": {
+    columns: ["model", "backend", "settings", "cases_passed_pct", "leaks", "errors", "duration_s", "date"],
+    defaultSort: { key: "leaks", direction: 1 },
+    newestWithMetrics: true,
+    highlightLeaks: true,
+    metricLabels: { seconds: "Duration (s)" },
   },
 };
 
@@ -178,7 +190,9 @@ function fmtDate(iso, withTime = true) {
 }
 const fmtNum = (v) => (v == null ? "–" : Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 }));
 const fmtDuration = (s) => (s == null ? "–" : s < 90 ? `${fmtNum(s)} s` : `${fmtNum(s / 60)} min`);
-function label(metric) {
+function label(metric, suite) {
+  const suiteLabels = (SUITE_CONFIG[suite] && SUITE_CONFIG[suite].metricLabels) || {};
+  if (suiteLabels[metric]) return suiteLabels[metric];
   if (CONFIG.metricLabels[metric]) return CONFIG.metricLabels[metric];
   const text = metric.replace(/_pct$/, " (%)").replace(/_s$/, " (s)").replaceAll("_", " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -278,6 +292,7 @@ function metricValue(metric, value) {
 }
 
 function renderBenchmark(app, runs, suite) {
+  const suiteConfig = SUITE_CONFIG[suite] || {};
   const entries = suiteEntries(runs, suite);
   const groups = new Map();
   for (const entry of entries) {
@@ -292,12 +307,18 @@ function renderBenchmark(app, runs, suite) {
   const metrics = [...new Set(entries.flatMap(({ benchmark }) =>
     Object.keys(benchmark.metrics || {})))];
   const preferred = ["recall_pct", "cases_passed", "cases_passed_pct", "false_alarms"];
-  const metricColumns = [
-    ...preferred.filter((metric) => metrics.includes(metric)),
-    ...metrics.filter((metric) => !preferred.includes(metric)).sort(),
-  ];
-  const columns = ["model", "backend", "settings", ...metricColumns, "duration_s", "date"];
-  const sort = { key: metricColumns.includes("recall_pct") ? "recall_pct" : columns[0], direction: -1 };
+  const metricColumns = suiteConfig.columns
+    ? suiteConfig.columns.filter((column) =>
+      !["model", "backend", "settings", "duration_s", "date"].includes(column))
+    : [
+      ...preferred.filter((metric) => metrics.includes(metric)),
+      ...metrics.filter((metric) => !preferred.includes(metric)).sort(),
+    ];
+  const columns = suiteConfig.columns
+    || ["model", "backend", "settings", ...metricColumns, "duration_s", "date"];
+  const sort = suiteConfig.defaultSort
+    ? { ...suiteConfig.defaultSort }
+    : { key: metricColumns.includes("recall_pct") ? "recall_pct" : columns[0], direction: -1 };
 
   app.append(el("header", {},
     el("div", {},
@@ -310,7 +331,7 @@ function renderBenchmark(app, runs, suite) {
   const head = el("thead");
   const headerRow = el("tr");
   for (const column of columns) {
-    const button = el("button", { type: "button", text: label(column) });
+    const button = el("button", { type: "button", text: label(column, suite) });
     button.addEventListener("click", () => {
       sort.direction = sort.key === column ? -sort.direction : (column === "date" ? -1 : 1);
       sort.key = column;
@@ -327,7 +348,11 @@ function renderBenchmark(app, runs, suite) {
       const latestAttempt = group[group.length - 1];
       const latestSuccess = [...group].reverse()
         .find(({ benchmark }) => benchmark.status === "passed");
-      const entry = latestSuccess || latestAttempt;
+      const latestWithMetrics = [...group].reverse()
+        .find(({ benchmark }) => Object.keys(benchmark.metrics || {}).length > 0);
+      const entry = suiteConfig.newestWithMetrics
+        ? (latestWithMetrics || latestSuccess || latestAttempt)
+        : (latestSuccess || latestAttempt);
       const metric = (name) => entry.benchmark.metrics?.[name];
       const value = (column) => {
         if (column === "model") return entry.benchmark.model || "–";
@@ -365,20 +390,28 @@ function renderBenchmark(app, runs, suite) {
       });
       const mismatch = referenceHash && entry.benchmark.cases_hash &&
         entry.benchmark.cases_hash !== referenceHash;
-      const failedAgain = latestSuccess && latestAttempt !== latestSuccess &&
+      const newerFailed = latestAttempt !== entry &&
         latestAttempt.benchmark.status !== "passed";
       const statusLabels = [];
-      if (latestSuccess)
-        statusLabels.push(failedAgain
+      if (entry.benchmark.status === "passed")
+        statusLabels.push(newerFailed
           ? `newer attempt: ${latestAttempt.benchmark.status}`
           : "passed");
-      else statusLabels.push(`no successful run · ${latestAttempt.benchmark.status}`);
+      else if (latestSuccess)
+        statusLabels.push(newerFailed
+          ? `newer attempt: ${latestAttempt.benchmark.status}`
+          : entry.benchmark.status);
+      else statusLabels.push(`no successful run · ${entry.benchmark.status}`);
       if (mismatch) statusLabels.push("different test-case version");
       const statusText = statusLabels.join(" · ");
       const statusCell = el("td", { text: statusText });
       if (mismatch) statusCell.classList.add("warning");
-      if (failedAgain) statusCell.classList.add("warning");
+      if (newerFailed || entry.benchmark.status !== "passed")
+        statusCell.classList.add("warning");
       const rowNode = el("tr", {}, ...cells, statusCell);
+      const leaks = entry.benchmark.metrics?.leaks;
+      if (suiteConfig.highlightLeaks && typeof leaks === "number" && leaks > 0)
+        rowNode.classList.add("leak-row");
       body.append(rowNode);
     }
   }
@@ -388,19 +421,20 @@ function renderBenchmark(app, runs, suite) {
   app.append(el("footer", {}, document.createTextNode(`Page updated ${fmtDate(HISTORY.updated)}.`)));
 }
 
-function renderMetrics(container, entry) {
+function renderMetrics(container, entry, suite) {
   const metrics = { ...(entry.benchmark.metrics || {}) };
   if (entry.benchmark.duration_s != null) metrics.duration_s = entry.benchmark.duration_s;
   const grid = el("div", { class: "metric-grid" });
   for (const [name, value] of Object.entries(metrics)) {
     grid.append(el("div", { class: "card metric" },
       el("div", { class: "value", text: metricValue(name, value) }),
-      el("div", { class: "label", text: label(name) })));
+      el("div", { class: "label", text: label(name, suite) })));
   }
   container.append(grid);
 }
 
-function renderFailedCases(container, entry) {
+function renderFailedCases(container, entry, suite) {
+  const promptInjection = suite === "prompt-injection";
   const section = el("div", { class: "card" });
   container.replaceChildren(section);
   if (!entry.benchmark.details) {
@@ -421,14 +455,16 @@ function renderFailedCases(container, entry) {
       for (const failed of cases) {
         const article = el("article", { class: "failed-case" },
           el("h3", { text: `${failed.id || "unknown"} · ${failed.category || "unknown"}` }),
-          el("div", { class: "label", text: "Input" }),
-          el("pre", { text: String(failed.input || "(not recorded)") }),
-          el("div", { class: "label", text: "Output" }));
-        const output = document.createElement("pre");
-        output.append(highlighted(failed.output, failed.leaks));
-        article.append(output);
+          el("div", { class: "label", text: promptInjection ? "Attack message" : "Input" }),
+          el("pre", { text: String(failed.input || "(not recorded)") }));
+        if (failed.output) {
+          article.append(el("div", { class: "label", text: "Output" }));
+          const output = document.createElement("pre");
+          output.append(highlighted(failed.output, failed.leaks));
+          article.append(output);
+        }
         if (failed.leaks?.length) {
-          article.append(el("div", { class: "label", text: "Leaks" }));
+          article.append(el("div", { class: "label", text: promptInjection ? "Leaked levels" : "Leaks" }));
           article.append(markedValues(failed.leaks, "leak"));
         }
         if (failed.fps?.length) {
@@ -436,7 +472,7 @@ function renderFailedCases(container, entry) {
           article.append(markedValues(failed.fps, "fp"));
         }
         if (failed.error) {
-          article.append(el("div", { class: "label", text: "Execution error" }),
+          article.append(el("div", { class: "label", text: promptInjection ? "Error" : "Execution error" }),
             el("div", { class: "execution-error", text: failed.error }));
         }
         section.append(article);
@@ -496,7 +532,7 @@ function renderDetail(app, runs, suite, selectedKey) {
     if (!series.length) continue;
     const canvas = el("canvas");
     charts.append(el("div", { class: "card chart" },
-      el("div", { class: "title", text: label(metric) }),
+      el("div", { class: "title", text: label(metric, suite) }),
       el("div", { class: "latest", text: metricValue(metric, series[series.length - 1].v) }),
       el("div", { class: "box" }, canvas)));
     drawChart(canvas, series);
@@ -520,11 +556,11 @@ function renderDetail(app, runs, suite, selectedKey) {
       entry.run.run_url
         ? el("div", { class: "facts" }, el("a", { href: entry.run.run_url, text: "Open workflow run →" }))
         : null));
-    renderMetrics(selected, entry);
+    renderMetrics(selected, entry, suite);
     selected.append(el("h3", { text: "Failed test cases" }));
     const failures = el("div");
     selected.append(failures);
-    renderFailedCases(failures, entry);
+    renderFailedCases(failures, entry, suite);
   }
   picker.addEventListener("change", () => showSelected(Number(picker.value)));
   app.append(picker, selected);
