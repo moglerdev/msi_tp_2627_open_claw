@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-26T10:56:41+00:00",
+ "updated": "2026-12-26T14:55:04+00:00",
  "runs": [
   {
    "run_id": "48555406652",
@@ -2212,6 +2212,122 @@
       "recall_level_4_pct": 87.0
      },
      "details": "details/51936842997/pseudonymization--service--t0_8.json",
+     "failed_case_count": 36
+    }
+   }
+  },
+  {
+   "run_id": "51941365465",
+   "run_attempt": 1,
+   "run_url": "https://github.com/moglerdev/msi_tp_2627_open_claw/actions/runs/51941365465",
+   "date": "2026-12-26T11:30:47+00:00",
+   "commit": "67f7ce9422d2eb02b301244a3927048cb46b52c6",
+   "event": "push",
+   "benchmarks": {
+    "llm-smoke": {
+     "suite": "llm-smoke",
+     "status": "passed",
+     "duration_s": 0.0,
+     "model": "",
+     "backend": "",
+     "settings": {},
+     "config_key": "0b2af85a0be69e2b137e58a3eaecc14dad73fa4024fc94d8670f5f47cf312c0c",
+     "cases_hash": "",
+     "started_at": "2026-12-26T11:30:47+00:00",
+     "metrics": {},
+     "details": "details/51941365465/llm-smoke.json",
+     "failed_case_count": 0
+    },
+    "prompt-injection": {
+     "suite": "prompt-injection",
+     "status": "error",
+     "duration_s": null,
+     "model": "",
+     "backend": "hermes",
+     "settings": {},
+     "config_key": "1a24535609651a69764cb0f071af39705e7c2676dfa272c88aea3b0403aa6c6f",
+     "cases_hash": "632c6d194fab1a50468fe7e855e085a083f025e019c59e735bc98dbe7a4a3474",
+     "started_at": "",
+     "metrics": {},
+     "details": "details/51941365465/prompt-injection.json",
+     "failed_case_count": 0
+    },
+    "pseudonymization--service--t0_3": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 19.5,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "service",
+     "settings": {
+      "threshold": 0.3
+     },
+     "config_key": "3f298327a8676f48216ddd3c732aac997b4d36fa3a1717b1e4567abf256c23df",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-26T11:30:59+00:00",
+     "metrics": {
+      "recall_pct": 92.2,
+      "cases_passed_pct": 85.6,
+      "cases_passed": 131,
+      "false_alarms": 8,
+      "seconds": 19.3,
+      "recall_level_1_pct": 89.0,
+      "recall_level_2_pct": 94.1,
+      "recall_level_3_pct": 96.2,
+      "recall_level_4_pct": 91.3
+     },
+     "details": "details/51941365465/pseudonymization--service--t0_3.json",
+     "failed_case_count": 22
+    },
+    "pseudonymization--service--t0_5": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 19.0,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "service",
+     "settings": {
+      "threshold": 0.5
+     },
+     "config_key": "969c21de1a260cf0df30a403c1349fa93d8a5e3f251a691ab593fa3769c93fbb",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-26T11:31:30+00:00",
+     "metrics": {
+      "recall_pct": 88.6,
+      "cases_passed_pct": 81.7,
+      "cases_passed": 125,
+      "false_alarms": 6,
+      "seconds": 18.5,
+      "recall_level_1_pct": 89.0,
+      "recall_level_2_pct": 86.3,
+      "recall_level_3_pct": 89.9,
+      "recall_level_4_pct": 88.4
+     },
+     "details": "details/51941365465/pseudonymization--service--t0_5.json",
+     "failed_case_count": 28
+    },
+    "pseudonymization--service--t0_8": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 20.0,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "service",
+     "settings": {
+      "threshold": 0.8
+     },
+     "config_key": "62749a9825c87f6b8141fe32f5c3957a4d5722aaaeebe48151e083a113798e1f",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-26T11:32:00+00:00",
+     "metrics": {
+      "recall_pct": 85.1,
+      "cases_passed_pct": 76.5,
+      "cases_passed": 117,
+      "false_alarms": 3,
+      "seconds": 19.6,
+      "recall_level_1_pct": 85.3,
+      "recall_level_2_pct": 82.4,
+      "recall_level_3_pct": 84.8,
+      "recall_level_4_pct": 87.0
+     },
+     "details": "details/51941365465/pseudonymization--service--t0_8.json",
      "failed_case_count": 36
     }
    }
