@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """GLiNER / GLiNER2 implementation of the detector's /extract API for benchmarks.
 
-Same model (fastino/gliner2-privacy-filter-PII-multi), same windows
-(2000 characters, 300 overlap). The 19 default labels of the real service are
-estimated here; results are therefore an approximation, a run against the real
-proxy is authoritative (bench.py --proxy http://<proxy-host>:9112).
+Same windows (2000 characters, 300 overlap) and the 19 default labels of the
+real service. Local models may use different names for those labels; the
+mapping to and from the service labels is defined in MODEL_LABEL_MAPS. Results
+are therefore an approximation, a run against the real proxy is authoritative
+(bench.py --proxy http://<proxy-host>:9112).
 
   uv run --project benchmarks/pseudonymization \
     benchmarks/pseudonymization/pii-local.py --backend gliner2
@@ -38,7 +39,60 @@ LABELS = [
 WIN, OVL = 2000, 300
 DEFAULT_MODEL = "fastino/gliner2-privacy-filter-PII-multi"
 MODEL = None
+MODEL_NAME = DEFAULT_MODEL
 BACKEND = "gliner2"
+
+# Label names from the model cards, mapped from the service's canonical labels.
+# Models not listed here are queried with the canonical labels unchanged.
+GLINER_PII_LABELS = {
+    "date_of_birth": "date of birth",
+    "phone_number": "phone number",
+    "postal_code": "postal code",
+    "government_id": "national id number",
+    "tax_id": "tax identification number",
+    "account_number": "bank account number",
+    "payment_card": "credit card number",
+    "ip_address": "ip address",
+    "api_key": "api key",
+    "access_token": "access token",
+}
+KNOWLEDGATOR_LABELS = {
+    "person": "name",
+    "date_of_birth": "dob",
+    "email": "email address",
+    "phone_number": "phone number",
+    "address": "location address",
+    "city": "location city",
+    "postal_code": "location zip",
+    "government_id": "ssn",
+    "passport_number": "passport number",
+    "tax_id": "tax identification number",
+    "account_number": "account number",
+    "payment_card": "credit card",
+    "ip_address": "ip address",
+    "api_key": "api key",
+    "access_token": "access token",
+}
+MODEL_LABEL_MAPS = {
+    DEFAULT_MODEL: {},
+    "urchade/gliner_multi_pii-v1": GLINER_PII_LABELS,
+    "E3-JSI/gliner-multi-pii-domains-v1": {**GLINER_PII_LABELS, "person": "name"},
+    "knowledgator/gliner-pii-small-v1.0": KNOWLEDGATOR_LABELS,
+    "knowledgator/gliner-pii-base-v1.0": KNOWLEDGATOR_LABELS,
+}
+
+
+def model_labels(model, labels=LABELS):
+    mapping = MODEL_LABEL_MAPS.get(model, {})
+    return [mapping.get(label, label) for label in labels]
+
+
+def canonical_label(model, label):
+    mapping = MODEL_LABEL_MAPS.get(model, {})
+    for canonical, model_label in mapping.items():
+        if model_label.lower() == label.lower():
+            return canonical
+    return label
 
 
 def windows(text):
@@ -60,18 +114,19 @@ def windows(text):
 
 
 def extract(text, labels, thr):
+    query_labels = model_labels(MODEL_NAME, labels)
     best = {}
     for off, chunk in windows(text):
         if BACKEND == "gliner2":
             result = MODEL.extract_entities(
                 chunk,
-                labels,
+                query_labels,
                 threshold=thr,
                 include_confidence=True,
                 include_spans=True,
             )
             entities = [
-                (label, entity)
+                (canonical_label(MODEL_NAME, label), entity)
                 for label, items in (result.get("entities") or {}).items()
                 for entity in items
             ]
@@ -81,11 +136,11 @@ def extract(text, labels, thr):
                 if (start, end) not in best or best[(start, end)][1] < score:
                     best[(start, end)] = (label, score)
         else:
-            for entity in MODEL.predict_entities(chunk, labels, threshold=thr):
+            for entity in MODEL.predict_entities(chunk, query_labels, threshold=thr):
                 start, end = off + entity["start"], off + entity["end"]
                 score = float(entity.get("score", 1.0))
                 if (start, end) not in best or best[(start, end)][1] < score:
-                    best[(start, end)] = (entity["label"], score)
+                    best[(start, end)] = (canonical_label(MODEL_NAME, entity["label"]), score)
     return [
         {"start": start, "end": end, "label": label, "score": score, "text": text[start:end]}
         for (start, end), (label, score) in sorted(best.items())
@@ -133,6 +188,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     port = args.port if args.port is not None else (args.legacy_port or 9111)
     BACKEND = args.backend
+    MODEL_NAME = args.model
     if BACKEND == "gliner2":
         from gliner2 import GLiNER2
 
