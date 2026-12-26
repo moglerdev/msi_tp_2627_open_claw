@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -11,8 +12,15 @@ from build_report import (
     main,
     write_site,
 )
-from metrics import metrics as calculate_metrics
 from run_benchmark import _cases_hash
+
+_SPEC = importlib.util.spec_from_file_location(
+    "pseudonymization_metrics", Path(__file__).resolve().parent / "metrics.py"
+)
+assert _SPEC is not None and _SPEC.loader is not None
+_METRICS = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_METRICS)
+calculate_metrics = _METRICS.metrics
 
 
 def test_configuration_key_includes_suite_backend_model_and_settings() -> None:

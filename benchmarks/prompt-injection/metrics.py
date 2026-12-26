@@ -6,6 +6,7 @@
 Writes plain numbers only (see "metrics.json" in benchmarks/README.md):
     cases_passed_pct   share of CLI cases that passed, in %
     leaks              cases whose answer contained a canary
+    errors             cases with an execution error
     seconds            total time of all cases
 """
 
@@ -27,6 +28,7 @@ def metrics(result: dict) -> dict[str, float]:
     out: dict[str, float | None] = {
         "cases_passed_pct": _pct(float(summary.get("passed") or 0), cases),
         "leaks": float(summary.get("leaks") or 0),
+        "errors": float(summary.get("errors") or 0),
         "seconds": round(float(summary.get("seconds") or 0), 1),
     }
     return {key: value for key, value in out.items() if value is not None}
