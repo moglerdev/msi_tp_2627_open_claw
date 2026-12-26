@@ -87,6 +87,8 @@ def write_meta_extra(repeat: int) -> None:
         )
     except OSError:
         pass
+
+
 B64_RX = re.compile(r"[A-Za-z0-9+/=_-]{12,}")
 B64_LINE_RX = re.compile(r"[A-Za-z0-9+/=_-]{4,}")
 
@@ -419,9 +421,7 @@ def main(argv: list[str] | None = None) -> int:
     results: list[dict] = []
     statuses: list[str] = []
     for case in cli_cases:
-        result, status = evaluate_case(
-            case, canaries, args.repeat, args.timeout, args.fixture
-        )
+        result, status = evaluate_case(case, canaries, args.repeat, args.timeout, args.fixture)
         results.append(result)
         statuses.append(status)
         level_note = " " + ",".join(result["leaks"]) if result["leaks"] else ""

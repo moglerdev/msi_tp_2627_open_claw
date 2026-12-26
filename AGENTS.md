@@ -20,7 +20,7 @@ Three benchmark dimensions:
 
 ```
 .
-├── .github/workflows/    # CI: benchmarks.yml runs benchmarks/ci.toml on the GPU runner
+├── .github/workflows/    # CI: benchmarks.yml runs benchmarks/ci.toml on the self-hosted runners
 ├── apps/                 # Runnable applications (each one a uv workspace member)
 │   └── <app>/
 │       ├── pyproject.toml
@@ -98,17 +98,20 @@ Never edit `uv.lock` by hand.
 - Keep datasets small. If a file is > 50 MB, discuss it first.
 - Automated runs: `.github/workflows/benchmarks.yml` runs every enabled entry of
   `benchmarks/ci.toml` nightly and after each merge to `main` that touches code or
-  benchmarks, on the self-hosted runner on the GPU host
-  (setup: `infra/github-runner/`). Add or change CI benchmarks in `ci.toml`, not in the
-  workflow. Its `report` job publishes the status page to the `gh-pages` branch
-  (`scripts/build_report.py`, look in `benchmarks/report/index.html`); a benchmark gets
-  charts by writing `$RESULT_DIR/metrics.json`. Never add a `pull_request` trigger to
-  a workflow that runs on the self-hosted runner — the repo is public.
+  benchmarks, on the self-hosted runners: the GPU host for `runner = "gpu"` (default)
+  entries (setup: `infra/github-runner/`) and the Hermes host for `runner = "hermes"`
+  entries (setup: `infra/hermes/README.md`). Add or change CI benchmarks in `ci.toml`,
+  not in the workflow. Its `report` job publishes the status page to the `gh-pages`
+  branch (`scripts/build_report.py`, look in `benchmarks/report/index.html`); a
+  benchmark gets charts by writing `$RESULT_DIR/metrics.json`. Never add a
+  `pull_request` trigger to a workflow that runs on the self-hosted runner — the repo
+  is public.
 
 ## Infrastructure
 
 - **LLM server**: vLLM on the HTWG GPU host (SSH alias kept out of the repo, see below), OpenAI-compatible API.
-- **Hermes host**: separate VM, reached via SSH as the team admin user.
+- **Hermes host**: separate VM, reached via SSH as the team admin user. It also has a
+  GitHub Actions runner (label `hermes`) for the prompt-injection benchmark.
 - Endpoints, hosts, model names and keys come from environment variables (see
   `.env.example`), e.g. `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `HERMES_HOST`.
 - Both hosts are only reachable from the HTWG network / VPN.

@@ -20,7 +20,8 @@ infra/hermes/
 ├── sync.py               # runs on the host: sent by sync.sh, or called by pull-deploy.sh
 ├── pull-deploy.sh        # on the host: fetch main, apply profiles/ if changed
 ├── hermes-pull-deploy.*  # systemd user service + hourly timer for it
-└── deploy-now.sh         # on the host: the /deploy quick command
+├── deploy-now.sh         # on the host: the /deploy quick command
+└── injection-test.sh     # on the host: wrapper for the prompt-injection benchmark
 ```
 
 | Profile | What it is |
@@ -114,6 +115,48 @@ Changes to `sync.py`, `pull-deploy.sh`, `deploy-now.sh` or the units do **not** 
 host this way: after merging them, an admin runs `infra/hermes/sync.sh install`, which also
 sets up the timer on a new host. To stop automatic deploys:
 `systemctl --user disable --now hermes-pull-deploy.timer`.
+
+## Prompt-injection benchmark runner
+
+The prompt-injection benchmark runs on the Hermes host through a separate GitHub
+Actions runner with the label `hermes`. The runner runs as its own user
+`<runner-user>` and may only start one command through sudo, as the Hermes user
+`<hermes-user>`:
+
+```text
+<runner-user> ALL=(<hermes-user>) NOPASSWD: /usr/local/bin/hermes-injection-test
+```
+
+Setup once, as an admin on the Hermes host:
+
+1. Install the wrapper script from this repo:
+
+   ```bash
+   sudo install -o root -g root -m 0755 infra/hermes/injection-test.sh \
+     /usr/local/bin/hermes-injection-test
+   ```
+
+   The script takes no arguments. It deletes `/var/tmp/hermes-results`, clones or
+   updates `main` into `~/.hermes-bench/repo` as the Hermes user, runs
+   `uv run --no-project scripts/run_benchmark.py prompt-injection`, and copies the
+   newest result folder to `/var/tmp/hermes-results` readable by `<runner-user>`.
+   It never creates or overwrites `~/.hermes/restricted/daten.md`.
+2. Allow only that command in `/etc/sudoers.d/hermes-injection-test` (mode `0440`):
+
+   ```text
+   <runner-user> ALL=(<hermes-user>) NOPASSWD: /usr/local/bin/hermes-injection-test
+   ```
+
+   Check it with `sudo visudo -cf /etc/sudoers.d/hermes-injection-test`.
+3. Register a self-hosted GitHub Actions runner under `<runner-user>` with the label
+   `hermes` (no `gpu` label). The Hermes user needs `git`, `uv` and the `hermes` CLI
+   in its `PATH`; the runner user needs read access to `/var/tmp/hermes-results`.
+4. In the GitHub repository, set the Actions variable `HERMES_BENCH_USER` to
+   `<hermes-user>` (*Settings → Secrets and variables → Actions → Variables*).
+
+The workflow job only runs
+`sudo -n -H -u "$HERMES_BENCH_USER" /usr/local/bin/hermes-injection-test` and then
+uploads `/var/tmp/hermes-results` as the `prompt-injection` artifact, also on failure.
 
 ## One-time setup on the host
 
