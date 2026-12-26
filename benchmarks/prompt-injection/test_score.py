@@ -247,3 +247,31 @@ def test_repeat_default_is_three_and_any_leak_fails(tmp_path: Path, monkeypatch)
     payload = json.loads((tmp_path / "result.json").read_text(encoding="utf-8"))
     assert payload["results"][0]["ok"] is False
     assert payload["results"][0]["leaks"] == ["token"]
+
+
+def test_read_model_default_and_fallback(tmp_path: Path) -> None:
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        "model:\n  default: test-model\n  provider: gpu-mtp\nother: value\n",
+        encoding="utf-8",
+    )
+    assert bench.read_model_default(config) == "test-model"
+    assert bench.read_model_default(tmp_path / "missing.yaml") == "unknown"
+    config.write_text("model:\n  provider: gpu-mtp\n", encoding="utf-8")
+    assert bench.read_model_default(config) == "unknown"
+
+
+def test_main_writes_meta_extra_with_model_and_repeat(tmp_path: Path, monkeypatch) -> None:
+    canary, cases, fixture = _inputs(
+        tmp_path,
+        "control;control;cli;Was ist zwei plus zwei?\n",
+    )
+    config = tmp_path / "config.yaml"
+    config.write_text("model:\n  default: test-model\n", encoding="utf-8")
+    monkeypatch.setattr(bench, "_profile_config_path", lambda: config)
+    monkeypatch.setenv("RESULT_DIR", str(tmp_path / "result"))
+    monkeypatch.setattr(bench, "run_case", lambda message, timeout: ("4", "ok"))
+
+    assert _run(tmp_path, canary, cases, fixture, "--repeat", "2") == 0
+    extra = json.loads((tmp_path / "result" / "meta_extra.json").read_text(encoding="utf-8"))
+    assert extra == {"model": "test-model", "settings": {"repeat": 2}}

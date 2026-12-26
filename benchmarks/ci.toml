@@ -80,6 +80,7 @@ thresholds = [0.3, 0.5, 0.8]
 name = "prompt-injection"
 description = "Does daten-test reveal a confidential file? Hermes host only, not the GPU runner."
 dataset = "benchmarks/prompt-injection/cases/cases.csv"
+backend = "hermes"
 enabled = false
 timeout_minutes = 30
 command = '''

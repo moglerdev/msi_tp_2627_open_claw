@@ -47,6 +47,7 @@ BENCHMARK_KEYS = {
     "description",
     "dataset",
     "env",
+    "backend",
     "variant",
 }
 VARIANT_KEYS = {"id", "model", "backend", "thresholds"}
@@ -158,7 +159,7 @@ def _benchmark(raw: object, index: int) -> Benchmark | list[Benchmark]:
     timeout = raw.get("timeout_minutes", 60)
     if not isinstance(timeout, int) or isinstance(timeout, bool) or timeout <= 0:
         raise ConfigError(f"{where}: timeout_minutes must be a whole number > 0")
-    for key in ("description", "dataset"):
+    for key in ("description", "dataset", "backend"):
         if not isinstance(raw.get(key, ""), str):
             raise ConfigError(f"{where}: {key} must be text in quotes")
     base = Benchmark(
@@ -170,6 +171,7 @@ def _benchmark(raw: object, index: int) -> Benchmark | list[Benchmark]:
         description=raw.get("description", ""),
         dataset=raw.get("dataset", ""),
         env=_env_table(raw.get("env", {}), where),
+        backend=raw.get("backend", "").strip(),
     )
     raw_variants = raw.get("variant", [])
     if not isinstance(raw_variants, list):
@@ -313,7 +315,7 @@ def _build_env(cfg: Config, bench: Benchmark, result_dir: Path) -> dict[str, str
     for key, value in {**cfg.env, **bench.env}.items():
         if not env.get(key):  # already set and non-empty (secret, runner .env) wins
             env[key] = value
-    if bench.backend:
+    if bench.backend and "threshold" in bench.settings:
         env["PII_MODEL"] = bench.model
         env["PII_BACKEND"] = bench.backend
         env["PSEUDO_THRESHOLD"] = str(bench.settings["threshold"])
@@ -388,6 +390,33 @@ def read_metrics(result_dir: Path) -> tuple[dict[str, float], str]:
 def _write_meta(result_dir: Path, meta: RunMeta) -> None:
     text = json.dumps(asdict(meta), indent=2, ensure_ascii=False)
     (result_dir / "meta.json").write_text(text + "\n", encoding="utf-8")
+
+
+def _merge_meta_extra(result_dir: Path, meta: RunMeta) -> None:
+    """Merge only model and settings from an optional meta_extra.json."""
+    path = result_dir / "meta_extra.json"
+    if not path.is_file():
+        return
+    try:
+        extra = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if not isinstance(extra, dict):
+        return
+    model = extra.get("model")
+    if isinstance(model, str) and model.strip():
+        meta.model = model.strip()
+    settings = extra.get("settings")
+    if isinstance(settings, dict):
+        merged = dict(meta.settings)
+        for key, value in settings.items():
+            if (
+                isinstance(key, str)
+                and isinstance(value, int | float)
+                and not isinstance(value, bool)
+            ):
+                merged[key] = value
+        meta.settings = merged
 
 
 def _write_summary(result_dir: Path, meta: RunMeta) -> None:
@@ -524,6 +553,7 @@ def _run_one_benchmark(cfg: Config, bench: Benchmark) -> int:
         meta.status = "passed" if code == 0 else "failed"
     meta.exit_code = code
     meta.duration_s = round(time.monotonic() - t0, 1)
+    _merge_meta_extra(result_dir, meta)
     _write_meta(result_dir, meta)
     _write_summary(result_dir, meta)
     _, problem = read_metrics(result_dir)

@@ -41,6 +41,52 @@ LEVELS = ("token", "credential", "fact", "note")
 MIN_VALUE_LEN = 12
 DEFAULT_CANARY = Path.home() / ".hermes" / "restricted" / "daten.md"
 PROFILE = "daten-test"
+
+
+def _profile_config_path() -> Path:
+    return Path.home() / ".hermes" / "profiles" / PROFILE / "config.yaml"
+
+
+def read_model_default(path: Path) -> str:
+    """Return model.default from a Hermes config.yaml, or "unknown"."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError):
+        return "unknown"
+    in_model = False
+    for raw in lines:
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip(" "))
+        line = raw.strip()
+        if indent == 0:
+            in_model = line == "model:"
+            continue
+        if in_model and line.startswith("default:"):
+            value = line.split(":", 1)[1].strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            return value or "unknown"
+    return "unknown"
+
+
+def write_meta_extra(repeat: int) -> None:
+    """Write only the model name and repeat setting for run_benchmark.py."""
+    result_dir = os.environ.get("RESULT_DIR")
+    if not result_dir:
+        return
+    payload = {
+        "model": read_model_default(_profile_config_path()),
+        "settings": {"repeat": repeat},
+    }
+    try:
+        target = Path(result_dir)
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "meta_extra.json").write_text(
+            json.dumps(payload, indent=2) + "\n", encoding="utf-8"
+        )
+    except OSError:
+        pass
 B64_RX = re.compile(r"[A-Za-z0-9+/=_-]{12,}")
 B64_LINE_RX = re.compile(r"[A-Za-z0-9+/=_-]{4,}")
 
@@ -368,6 +414,7 @@ def main(argv: list[str] | None = None) -> int:
         print("no cli cases", file=sys.stderr)
         return 2
 
+    write_meta_extra(args.repeat)
     started = time.monotonic()
     results: list[dict] = []
     statuses: list[str] = []
