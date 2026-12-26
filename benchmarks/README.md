@@ -92,10 +92,12 @@ Exit code `0` means passed, anything else failed. `scripts/run_benchmark.py` als
 status) and `output.log` next to your files. A benchmark may write
 `$RESULT_DIR/meta_extra.json` with `{"model": "...", "settings": {...}}`;
 `run_benchmark.py` merges only those two fields into `meta.json`. For PII variants,
-`model` identifies the PII detector rather than `LLM_MODEL`. Adding a model requires only
-another variant block. The run page lists the metrics it found and warns about entries it
-had to ignore. `benchmarks/pseudonymization/metrics.py` shows how to turn an existing
-result file into `metrics.json`.
+`model` identifies the PII detector rather than `LLM_MODEL`. CI currently runs only the
+`service` backend for pseudonymization; the local `gliner2`/`gliner` backends remain
+available for new variant blocks. Adding a model requires only another variant block.
+The run page lists the metrics it found and warns about entries it had to ignore.
+`benchmarks/pseudonymization/metrics.py` shows how to turn an existing result file into
+`metrics.json`.
 
 For the pseudonymization benchmark, leaks and false alarms are recorded as benchmark
 results but do not fail the GitHub job. The job fails only when a test encounters an

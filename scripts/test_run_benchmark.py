@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from build_report import _settings, build_run
 from run_benchmark import (
+    BACKENDS,
     ROOT,
     ConfigError,
     RunMeta,
@@ -409,6 +410,32 @@ def test_report_template_uses_newest_prompt_injection_run_with_metrics() -> None
     assert "latestWithMetrics" in html
     assert "newer attempt:" in html
     assert "newestFinished" not in html
+
+
+def test_ci_config_runs_only_service_pseudonymization_variants() -> None:
+    config = load_config(ROOT / "benchmarks" / "ci.toml")
+    jobs = config.get_all("pseudonymization")
+
+    assert [job.name for job in jobs] == [
+        "pseudonymization--service--t0_3",
+        "pseudonymization--service--t0_5",
+        "pseudonymization--service--t0_8",
+    ]
+    assert {job.backend for job in jobs} == {"service"}
+    assert [job.settings["threshold"] for job in jobs] == [0.3, 0.5, 0.8]
+
+
+def test_local_pseudonymization_backends_remain_available() -> None:
+    assert (ROOT / "benchmarks" / "pseudonymization" / "pii-local.py").is_file()
+    assert (ROOT / "benchmarks" / "pseudonymization" / "run_local.py").is_file()
+    assert {"service", "gliner2", "gliner"} <= BACKENDS
+
+
+def test_report_template_hides_non_service_pseudonymization_rows() -> None:
+    html = (ROOT / "benchmarks" / "report" / "index.html").read_text(encoding="utf-8")
+    assert '"pseudonymization": {' in html
+    assert 'allowedBackends: ["service"]' in html
+    assert "suiteConfig.allowedBackends" in html
 
 
 def test_hermes_workflow_uploads_only_fresh_results() -> None:

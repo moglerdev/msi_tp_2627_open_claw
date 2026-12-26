@@ -139,6 +139,9 @@ const SUITE_CONFIG = {
     highlightLeaks: true,
     metricLabels: { seconds: "Duration (s)" },
   },
+  "pseudonymization": {
+    allowedBackends: ["service"],
+  },
 };
 
 // Filled in by scripts/build_report.py. Do not edit this line.
@@ -293,7 +296,8 @@ function metricValue(metric, value) {
 
 function renderBenchmark(app, runs, suite) {
   const suiteConfig = SUITE_CONFIG[suite] || {};
-  const entries = suiteEntries(runs, suite);
+  const entries = suiteEntries(runs, suite).filter(({ benchmark }) =>
+    !suiteConfig.allowedBackends || suiteConfig.allowedBackends.includes(benchmark.backend));
   const groups = new Map();
   for (const entry of entries) {
     const key = configKey(entry.job, entry.benchmark);
