@@ -92,9 +92,11 @@ Exit code `0` means passed, anything else failed. `scripts/run_benchmark.py` als
 status) and `output.log` next to your files. A benchmark may write
 `$RESULT_DIR/meta_extra.json` with `{"model": "...", "settings": {...}}`;
 `run_benchmark.py` merges only those two fields into `meta.json`. For PII variants,
-`model` identifies the PII detector rather than `LLM_MODEL`. CI currently runs only the
-`service` backend for pseudonymization; the local `gliner2`/`gliner` backends remain
-available for new variant blocks. Adding a model requires only another variant block.
+`model` identifies the PII detector rather than `LLM_MODEL`. CI runs the `service` backend
+and the local `gliner2`/`gliner` models; `run_local.py` starts local models on a free
+loopback port, so they need no host service or forwarded port. Adding a model requires
+only another variant block in `benchmarks/ci.toml` (plus a label mapping in
+`benchmarks/pseudonymization/pii-local.py` if the model uses different label names).
 The run page lists the metrics it found and warns about entries it had to ignore.
 `benchmarks/pseudonymization/metrics.py` shows how to turn an existing result file into
 `metrics.json`.

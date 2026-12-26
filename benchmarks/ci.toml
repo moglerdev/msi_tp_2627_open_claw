@@ -57,7 +57,7 @@ command = 'curl --silent --show-error --fail --max-time 60 --output /dev/null "$
 
 [[benchmark]]
 name = "pseudonymization"
-description = "Run the PII service at multiple thresholds"
+description = "Compare the PII service and local models at multiple thresholds"
 dataset = "benchmarks/pseudonymization/testcases/"
 timeout_minutes = 180
 command = '''
@@ -68,6 +68,36 @@ uv run --no-project benchmarks/pseudonymization/run_local.py
 id = "service"
 model = "fastino/gliner2-privacy-filter-PII-multi"
 backend = "service"
+thresholds = [0.3, 0.5, 0.8]
+
+[[benchmark.variant]]
+id = "gliner2-pii-local"
+model = "fastino/gliner2-privacy-filter-PII-multi"
+backend = "gliner2"
+thresholds = [0.3, 0.5, 0.8]
+
+[[benchmark.variant]]
+id = "gliner-multi-pii-v1"
+model = "urchade/gliner_multi_pii-v1"
+backend = "gliner"
+thresholds = [0.3, 0.5, 0.8]
+
+[[benchmark.variant]]
+id = "gliner-multi-pii-domains-v1"
+model = "E3-JSI/gliner-multi-pii-domains-v1"
+backend = "gliner"
+thresholds = [0.3, 0.5, 0.8]
+
+[[benchmark.variant]]
+id = "gliner-pii-small-v1-0"
+model = "knowledgator/gliner-pii-small-v1.0"
+backend = "gliner"
+thresholds = [0.3, 0.5, 0.8]
+
+[[benchmark.variant]]
+id = "gliner-pii-base-v1-0"
+model = "knowledgator/gliner-pii-base-v1.0"
+backend = "gliner"
 thresholds = [0.3, 0.5, 0.8]
 
 [[benchmark]]

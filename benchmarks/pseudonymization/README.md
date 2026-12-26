@@ -116,21 +116,35 @@ deployed 2026-11-23; the bench numbers above predate that.
 ## CI model comparison
 
 The `pseudonymization` suite expands its `[[benchmark.variant]]` entries into one job per
-threshold. CI currently runs only the `service` variant at 0.3, 0.5 and 0.8. The service
-backend uses the existing detector at `127.0.0.1:9111`; its model is fixed, and the
-configured model string is a comparison label.
+threshold. CI runs the `service` variant and the local models at 0.3, 0.5 and 0.8:
 
-The local detector code (`pii-local.py`, `run_local.py`) and the `gliner2`/`gliner`
-backends stay in the repository so other models can be added later. A local backend
-starts a temporary detector on an available loopback port, waits for `/health`, runs the
-benchmark, and stops the process even if the benchmark fails. Add another model by
-appending a `[[benchmark.variant]]` block to `benchmarks/ci.toml`; choose `backend =
-"gliner2"` or `"gliner"` for a local model. Local labels are estimated and may differ from
-the service, so they are reported as distinct configurations.
+| Variant | Backend | Model |
+|---|---|---|
+| `service` | `service` | `fastino/gliner2-privacy-filter-PII-multi` (label for the fixed service model) |
+| `gliner2-pii-local` | `gliner2` | `fastino/gliner2-privacy-filter-PII-multi` |
+| `gliner-multi-pii-v1` | `gliner` | `urchade/gliner_multi_pii-v1` |
+| `gliner-multi-pii-domains-v1` | `gliner` | `E3-JSI/gliner-multi-pii-domains-v1` |
+| `gliner-pii-small-v1-0` | `gliner` | `knowledgator/gliner-pii-small-v1.0` |
+| `gliner-pii-base-v1-0` | `gliner` | `knowledgator/gliner-pii-base-v1.0` |
 
-The status page shows only `service` rows in the pseudonymization table. Older `gliner2`
-and `deployed-proxy` entries stay in `history.json` and their detail files; they are only
-hidden from the table.
+The service backend uses the existing detector at `127.0.0.1:9111`; its model is fixed,
+and the configured model string is a comparison label. Local backends need no host
+service or forwarded port: a local backend starts a temporary detector on an available
+loopback port, waits for `/health`, runs the benchmark, and stops the process even if the
+benchmark fails. The runner has 4 GiB RAM and no GPU, so it uses CPU-only PyTorch (locked
+to `torch>=2.6,<2.16` because newer torch removed `torch.jit.script`, which transformers
+still uses for DeBERTa-v2) and runs one job at a time.
+
+The model cards name many labels differently from the service. `pii-local.py` maps the
+service labels to the names each model expects and maps results back, e.g. `person` ->
+`name`, `email` -> `email address` and `date_of_birth` -> `dob` for the Knowledgator
+models, or `phone_number` -> `phone number` for the GLiNER PII models. Add another model
+by appending a `[[benchmark.variant]]` block to `benchmarks/ci.toml` and, if its label
+names differ, a mapping in `MODEL_LABEL_MAPS`.
+
+The status page shows `service`, `gliner` and `gliner2` rows in the pseudonymization
+table. Older `deployed-proxy` entries stay in `history.json` and their detail files; they
+are only hidden from the table.
 
 Runtime dependencies are declared in this directory's `pyproject.toml`. `uv` selects the
 CPU-only PyTorch index so model jobs do not require GPU access.
