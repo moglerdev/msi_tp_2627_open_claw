@@ -116,14 +116,21 @@ deployed 2026-11-23; the bench numbers above predate that.
 ## CI model comparison
 
 The `pseudonymization` suite expands its `[[benchmark.variant]]` entries into one job per
-threshold. The configured service and local GLiNER2 model both run at 0.3, 0.5 and 0.8.
-The service backend uses the existing detector at `127.0.0.1:9111`; its model is fixed,
-and the configured model string is a comparison label. The local backend starts a
-temporary detector on an available loopback port, waits for `/health`, runs the benchmark,
-and stops the process even if the benchmark fails.
+threshold. CI currently runs only the `service` variant at 0.3, 0.5 and 0.8. The service
+backend uses the existing detector at `127.0.0.1:9111`; its model is fixed, and the
+configured model string is a comparison label.
 
-Runtime dependencies are declared in this directory's `pyproject.toml`. `uv` selects the
-CPU-only PyTorch index so model jobs do not require GPU access. Add another model by
+The local detector code (`pii-local.py`, `run_local.py`) and the `gliner2`/`gliner`
+backends stay in the repository so other models can be added later. A local backend
+starts a temporary detector on an available loopback port, waits for `/health`, runs the
+benchmark, and stops the process even if the benchmark fails. Add another model by
 appending a `[[benchmark.variant]]` block to `benchmarks/ci.toml`; choose `backend =
 "gliner2"` or `"gliner"` for a local model. Local labels are estimated and may differ from
 the service, so they are reported as distinct configurations.
+
+The status page shows only `service` rows in the pseudonymization table. Older `gliner2`
+and `deployed-proxy` entries stay in `history.json` and their detail files; they are only
+hidden from the table.
+
+Runtime dependencies are declared in this directory's `pyproject.toml`. `uv` selects the
+CPU-only PyTorch index so model jobs do not require GPU access.

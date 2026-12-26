@@ -57,7 +57,7 @@ command = 'curl --silent --show-error --fail --max-time 60 --output /dev/null "$
 
 [[benchmark]]
 name = "pseudonymization"
-description = "Compare the PII service and local model variants at multiple thresholds"
+description = "Run the PII service at multiple thresholds"
 dataset = "benchmarks/pseudonymization/testcases/"
 timeout_minutes = 180
 command = '''
@@ -68,12 +68,6 @@ uv run --no-project benchmarks/pseudonymization/run_local.py
 id = "service"
 model = "fastino/gliner2-privacy-filter-PII-multi"
 backend = "service"
-thresholds = [0.3, 0.5, 0.8]
-
-[[benchmark.variant]]
-id = "gliner2-pii-local"
-model = "fastino/gliner2-privacy-filter-PII-multi"
-backend = "gliner2"
 thresholds = [0.3, 0.5, 0.8]
 
 [[benchmark]]
