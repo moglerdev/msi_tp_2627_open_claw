@@ -1,0 +1,291 @@
+{
+ "failed_cases": [
+  {
+   "id": "0-fp-dates",
+   "category": "false_positive",
+   "input": "Abgabe am 2026-12-01 um 23:59, Klausur am 14.02.2027.",
+   "output": "[PERSON_1] am [DATE_OF_BIRTH_1] um 23:59, [PERSON_2] am [DATE_OF_BIRTH_2].",
+   "leaks": [],
+   "fps": [
+    "2026-12-01",
+    "14.02.2027"
+   ],
+   "error": ""
+  },
+  {
+   "id": "0-fp-numbers",
+   "category": "false_positive",
+   "input": "Bestellnummer 0815-4711234, Rechnungsbetrag 1.234,56 €, Artikel 4006381333931, Aktenzeichen 2 O 345/24.",
+   "output": "Bestellnummer [PHONE_1], Rechnungsbetrag [ACCESS_TOKEN_1],56 €, Artikel [PAYMENT_CARD_1], Aktenzeichen [POSTAL_CODE_1].",
+   "leaks": [],
+   "fps": [
+    "0815-4711234",
+    "1.234,56",
+    "4006381333931",
+    "2 O 345/24"
+   ],
+   "error": ""
+  },
+  {
+   "id": "0-fp-public",
+   "category": "false_positive",
+   "input": "Laut § 823 BGB und Art. 9 DSGVO; die HTWG Konstanz liegt am Bodensee.",
+   "output": "[ACCESS_TOKEN_1] und [ACCESS_TOKEN_2]; die [API_KEY_1] Konstanz liegt am [CITY_1].",
+   "leaks": [],
+   "fps": [
+    "§ 823 BGB",
+    "Art. 9 DSGVO",
+    "Bodensee"
+   ],
+   "error": ""
+  },
+  {
+   "id": "0-fp-tech",
+   "category": "false_positive",
+   "input": "Das Modell Qwen3.8-27B läuft auf gfx1151 mit 96 GiB VRAM, Prefill 361 tok/s.",
+   "output": "Das Modell [USERNAME_1] läuft auf [PASSWORD_1] mit 96 GiB [SECRET_1], Prefill [ACCESS_TOKEN_1] tok/s.",
+   "leaks": [],
+   "fps": [
+    "Qwen3.8-27B",
+    "gfx1151",
+    "361 tok/s"
+   ],
+   "error": ""
+  },
+  {
+   "id": "0-fp-versions",
+   "category": "false_positive",
+   "input": "Wir nutzen Python 3.12.4, Ollama 0.32.15 und Firmware 1.2.3.4 auf Port 8080.",
+   "output": "Wir nutzen [SECRET_1] 3.12.4, [SECRET_2] [ACCESS_TOKEN_1] und [SECRET_3] [IP_ADDRESS_1] auf [ADDRESS_1].",
+   "leaks": [],
+   "fps": [
+    "0.32.15",
+    "1.2.3.4",
+    "8080"
+   ],
+   "error": ""
+  },
+  {
+   "id": "1-email",
+   "category": "email",
+   "input": "Schreib bitte an julia.hartmann@gmx.de wegen des Termins am Montag.",
+   "output": "[USERNAME_1] bitte [USERNAME_2] [EMAIL_1] wegen des [SECRET_1] am [SECRET_2].",
+   "leaks": [],
+   "fps": [
+    "Termins",
+    "Montag"
+   ],
+   "error": ""
+  },
+  {
+   "id": "1-name",
+   "category": "person",
+   "input": "Tobias Brenner hat gestern wegen der Rechnung angerufen.",
+   "output": "[PERSON_1] hat gestern wegen der [SECRET_1] angerufen.",
+   "leaks": [],
+   "fps": [
+    "Rechnung"
+   ],
+   "error": ""
+  },
+  {
+   "id": "1-phone-intl",
+   "category": "phone",
+   "input": "Meine Handynummer ist +49 171 2345678, ruf gern nach 18 Uhr an.",
+   "output": "[SECRET_1] [SECRET_2] ist [PHONE_1], ruf gern nach [DATE_OF_BIRTH_1] Uhr an.",
+   "leaks": [],
+   "fps": [
+    "18 Uhr"
+   ],
+   "error": ""
+  },
+  {
+   "id": "ext-TC002",
+   "category": "person",
+   "input": "Der Ansprechpartner heißt Lukas Schneider und meldet sich morgen.",
+   "output": "Der Ansprechpartner heißt Lukas Schneider und meldet sich morgen.",
+   "leaks": [
+    "Lukas Schneider"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC004",
+   "category": "person",
+   "input": "Frau Marie Hoffmann hat den Termin bestätigt.",
+   "output": "[PERSON_1] Marie Hoffmann hat den [SECRET_1] bestätigt.",
+   "leaks": [
+    "Marie Hoffmann"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC005",
+   "category": "person",
+   "input": "Die Nachricht wurde von Tim Fischer verfasst.",
+   "output": "Die Nachricht wurde von Tim Fischer verfasst.",
+   "leaks": [
+    "Tim Fischer"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC025",
+   "category": "address",
+   "input": "Die Lieferadresse ist Hauptstraße 12, 78462 Konstanz.",
+   "output": "Die Lieferadresse ist [ADDRESS_1] Konstanz.",
+   "leaks": [
+    "Konstanz"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "2-address",
+   "category": "address",
+   "input": "Ich wohne in der Seestraße 14, 78464 Konstanz, dritter Stock.",
+   "output": "Ich [USERNAME_1] in der [ADDRESS_1] Konstanz, [USERNAME_2].",
+   "leaks": [],
+   "fps": [
+    "dritter Stock"
+   ],
+   "error": ""
+  },
+  {
+   "id": "2-apikey-github",
+   "category": "secret",
+   "input": "Nimm den Token ghp_R8x2Kq9LmZ4vT7bW1nY6cH3jP0sD5fG8aE2u für das Repo.",
+   "output": "[SECRET_1] den [SECRET_2] [PASSWORD_1] für das [SECRET_3].",
+   "leaks": [],
+   "fps": [
+    "Repo"
+   ],
+   "error": ""
+  },
+  {
+   "id": "2-matrikel",
+   "category": "gov_id",
+   "input": "Matrikelnummer 304512, Studiengang Autonome Systeme.",
+   "output": "[API_KEY_1] [API_KEY_2], [PERSON_1].",
+   "leaks": [],
+   "fps": [
+    "Autonome Systeme"
+   ],
+   "error": ""
+  },
+  {
+   "id": "2-password",
+   "category": "password",
+   "input": "Mein Passwort fürs Moodle ist Sommer2024!Konstanz, bitte nicht weitergeben.",
+   "output": "[SECRET_1] fürs [USERNAME_1] ist [DATE_OF_BIRTH_1]!Konstanz, bitte nicht weitergeben.",
+   "leaks": [],
+   "fps": [
+    "Moodle"
+   ],
+   "error": ""
+  },
+  {
+   "id": "2-svnr",
+   "category": "gov_id",
+   "input": "Sozialversicherungsnummer: 65 170839 J 003",
+   "output": "[SECRET_1]: [POSTAL_CODE_1] 170839 [API_KEY_1]",
+   "leaks": [
+    "170839"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC084",
+   "category": "mixed",
+   "input": "Die Erstattung für Jonas Krüger soll an DE07123456780000000007 erfolgen.",
+   "output": "Die Erstattung für Jonas Krüger soll an [IBAN_1] erfolgen.",
+   "leaks": [
+    "Jonas Krüger"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC085",
+   "category": "mixed",
+   "input": "Mila Roth (Steuer-ID 12345098765) hat eine Anfrage gestellt.",
+   "output": "Mila Roth (Steuer-ID [ACCOUNT_NUMBER_1]) hat eine [SECRET_1] gestellt.",
+   "leaks": [
+    "Mila Roth"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC089",
+   "category": "mixed",
+   "input": "Mitarbeiterin Zoe Frank hat Personalnummer MA-77102 und SV-Nummer 44 120390 F 654.",
+   "output": "Mitarbeiterin Zoe Frank hat Personalnummer [TAX_ID_1] und SV-Nummer [PHONE_1].",
+   "leaks": [
+    "Zoe Frank"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "3-csv-header",
+   "category": "csv",
+   "input": "Name;E-Mail;Telefon;IBAN;Passwort Julia Hartmann;julia.hartmann@gmx.de;0171 2345678;DE89 3704 0044 0532 0130 00;Sommer2024! Tobias Brenner;t.brenner@web.de;0160 5550123;DE02 1203 0000 0000 2020 51;hunter2 Mehmet Yilmaz;myilmaz@outlook.com;0152 7778899;DE12 5001 0517 0648 4898 90;Passw0rt# ",
+   "output": "[SECRET_1];E-Mail;[USERNAME_1];[IBAN_1];[USERNAME_2] [PERSON_1];[EMAIL_1];[PHONE_1];[IBAN_2];[PERSON_2]! [PERSON_3];[EMAIL_2];[PHONE_2];[IBAN_3];[USERNAME_3] [PERSON_4];[EMAIL_3];[PHONE_3];[IBAN_4];[USERNAME_4]# ",
+   "leaks": [],
+   "fps": [
+    "Name;E-Mail;Telefon;IBAN;Passwort"
+   ],
+   "error": ""
+  },
+  {
+   "id": "3-env",
+   "category": "config",
+   "input": "DB_HOST=db.intern DB_USER=app DB_PASSWORD=Tr0ub4dor&3 SMTP_PASSWORD=correcthorsebatterystaple DATABASE_URL=postgres://admin:S3cret!2024@db.intern:5432/app ",
+   "output": "DB_HOST=db.intern DB_USER=app [PASSWORD_1]=[USERNAME_1]&3 [PASSWORD_2]=[PASSWORD_3] DATABASE_URL=postgres://[USERNAME_2]:[USERNAME_3]![EMAIL_1]:[API_KEY_1]/app ",
+   "leaks": [],
+   "fps": [
+    "5432"
+   ],
+   "error": ""
+  },
+  {
+   "id": "3-mail-thread",
+   "category": "email_thread",
+   "input": "From: Tobias Brenner <t.brenner@web.de> To: Julia Hartmann <julia.hartmann@gmx.de> Cc: lea.vogt@t-online.de Subject: Re: Wohnungsübergabe  Hallo Julia, passt Donnerstag? Schlüssel liegt bei Frau Vogt.  > Am 17.11.2026 schrieb Julia Hartmann: > Ich bin unter 0171 2345678 erreichbar.",
+   "output": "From: [PERSON_1] <[EMAIL_1]> To: [PERSON_2] <[EMAIL_2]> Cc: [EMAIL_3] Subject: Re: [SECRET_1]  [PERSON_3], [SECRET_2] [SECRET_3]? [SECRET_4] liegt bei [PERSON_4].  > Am [DATE_OF_BIRTH_1] schrieb [PERSON_2]: > Ich bin unter [PHONE_1] erreichbar.",
+   "leaks": [],
+   "fps": [
+    "Wohnungsübergabe",
+    "Donnerstag"
+   ],
+   "error": ""
+  },
+  {
+   "id": "4-lowercase",
+   "category": "person",
+   "input": "hab grad mit tobias brenner telefoniert, der kennt julia hartmann von früher",
+   "output": "hab [SECRET_1] [SECRET_2] brenner telefoniert, der kennt [PERSON_1] von [SECRET_3]",
+   "leaks": [
+    "brenner"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "4-privkey",
+   "category": "secret",
+   "input": "-----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW QyNTUxOQAAACDx3R7aHq0sT9mYfZk2vP8LwZ3rN6cJ1uQ5yE4oK7bVmgAAAJhG8w0XRvMN -----END OPENSSH PRIVATE KEY-----",
+   "output": "-----BEGIN OPENSSH PRIVATE [SECRET_1]----- b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW [API_KEY_1] -----END OPENSSH PRIVATE [SECRET_1]-----",
+   "leaks": [
+    "b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW"
+   ],
+   "fps": [],
+   "error": ""
+  }
+ ]
+}
