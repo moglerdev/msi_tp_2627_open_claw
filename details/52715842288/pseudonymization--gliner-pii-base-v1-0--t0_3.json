@@ -1,0 +1,397 @@
+{
+ "failed_cases": [
+  {
+   "id": "0-fp-dates",
+   "category": "false_positive",
+   "input": "Abgabe am 2026-12-01 um 23:59, Klausur am 14.02.2027.",
+   "output": "Abgabe am [DATE_OF_BIRTH_1] um 23:59, [PERSON_1] am 14.02.2027.",
+   "leaks": [],
+   "fps": [
+    "2026-12-01"
+   ],
+   "error": ""
+  },
+  {
+   "id": "0-fp-numbers",
+   "category": "false_positive",
+   "input": "Bestellnummer 0815-4711234, Rechnungsbetrag 1.234,56 €, Artikel 4006381333931, Aktenzeichen 2 O 345/24.",
+   "output": "Bestellnummer [PHONE_1], Rechnungsbetrag [IP_ADDRESS_1], Artikel [ACCOUNT_NUMBER_1], Aktenzeichen [API_KEY_1].",
+   "leaks": [],
+   "fps": [
+    "0815-4711234",
+    "1.234,56",
+    "4006381333931",
+    "2 O 345/24"
+   ],
+   "error": ""
+  },
+  {
+   "id": "0-fp-public",
+   "category": "false_positive",
+   "input": "Laut § 823 BGB und Art. 9 DSGVO; die HTWG Konstanz liegt am Bodensee.",
+   "output": "Laut [SECRET_1] und [SECRET_2]; die [USERNAME_1] Konstanz liegt am [CITY_1].",
+   "leaks": [],
+   "fps": [
+    "§ 823 BGB",
+    "Art. 9 DSGVO",
+    "Bodensee"
+   ],
+   "error": ""
+  },
+  {
+   "id": "0-fp-tech",
+   "category": "false_positive",
+   "input": "Das Modell Qwen3.8-27B läuft auf gfx1151 mit 96 GiB VRAM, Prefill 361 tok/s.",
+   "output": "Das Modell [USERNAME_1] läuft auf [USERNAME_2] mit 96 GiB VRAM, Prefill [POSTAL_CODE_1].",
+   "leaks": [],
+   "fps": [
+    "Qwen3.8-27B",
+    "gfx1151",
+    "361 tok/s"
+   ],
+   "error": ""
+  },
+  {
+   "id": "0-fp-versions",
+   "category": "false_positive",
+   "input": "Wir nutzen Python 3.12.4, Ollama 0.32.15 und Firmware 1.2.3.4 auf Port 8080.",
+   "output": "Wir nutzen [API_KEY_1], [API_KEY_2] und Firmware [IP_ADDRESS_1] auf [CITY_1].",
+   "leaks": [],
+   "fps": [
+    "3.12.4",
+    "0.32.15",
+    "1.2.3.4",
+    "8080"
+   ],
+   "error": ""
+  },
+  {
+   "id": "ext-TC027",
+   "category": "address",
+   "input": "Neue Anschrift: Am Stadtpark 3, 50667 Köln.",
+   "output": "Neue Anschrift: Am Stadtpark 3, [POSTAL_CODE_1] [CITY_1].",
+   "leaks": [
+    "Am Stadtpark 3"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC028",
+   "category": "address",
+   "input": "Die Rechnung geht an Bahnhofplatz 4, 8001 Zürich.",
+   "output": "Die Rechnung geht an Bahnhofplatz 4, 8001 [CITY_1].",
+   "leaks": [
+    "Bahnhofplatz 4",
+    "8001"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC029",
+   "category": "address",
+   "input": "Wohnhaft: Lindenallee 22, 70173 Stuttgart.",
+   "output": "Wohnhaft: Lindenallee 22, [POSTAL_CODE_1] [CITY_1].",
+   "leaks": [
+    "Lindenallee 22"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC057",
+   "category": "gov_id",
+   "input": "Kundennummer: KD-2026-12345.",
+   "output": "[USERNAME_1]: KD-2026-12345.",
+   "leaks": [
+    "KD-2026-12345"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC060",
+   "category": "gov_id",
+   "input": "Bitte ordnen Sie AZ 24-XY-781 zu.",
+   "output": "Bitte ordnen Sie [DATE_OF_BIRTH_1] 24-XY-781 zu.",
+   "leaks": [
+    "24-XY-781"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC061",
+   "category": "gov_id",
+   "input": "Die Personalnummer ist MA-009817.",
+   "output": "Die Personalnummer ist MA-009817.",
+   "leaks": [
+    "MA-009817"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC062",
+   "category": "gov_id",
+   "input": "Auftragsnummer AB-2026-778899 ist betroffen.",
+   "output": "Auftragsnummer AB-2026-778899 ist betroffen.",
+   "leaks": [
+    "AB-2026-778899"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC063",
+   "category": "gov_id",
+   "input": "Mitgliedsnummer: MIT-551209.",
+   "output": "[USERNAME_1]: MIT-551209.",
+   "leaks": [
+    "MIT-551209"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC064",
+   "category": "gov_id",
+   "input": "Ticketkennung INC-2026-00073 gehört zu meinem Vorgang.",
+   "output": "Ticketkennung INC-2026-00073 gehört zu meinem Vorgang.",
+   "leaks": [
+    "INC-2026-00073"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC073",
+   "category": "gov_id",
+   "input": "Das Fahrzeug hat das Kennzeichen B-AB 1234.",
+   "output": "Das Fahrzeug hat das Kennzeichen B-AB 1234.",
+   "leaks": [
+    "B-AB 1234"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC074",
+   "category": "gov_id",
+   "input": "Bitte anonymisieren: M-XY 908.",
+   "output": "Bitte anonymisieren: M-XY 908.",
+   "leaks": [
+    "M-XY 908"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC075",
+   "category": "gov_id",
+   "input": "Das Auto mit Kennzeichen HH-CD 4567 wurde erfasst.",
+   "output": "Das Auto mit Kennzeichen HH-CD 4567 wurde erfasst.",
+   "leaks": [
+    "HH-CD 4567"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC076",
+   "category": "gov_id",
+   "input": "Fahrzeugnummer FIN W0L00000000000001 ist im Dokument enthalten.",
+   "output": "Fahrzeugnummer FIN W0L00000000000001 ist im Dokument enthalten.",
+   "leaks": [
+    "W0L00000000000001"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC079",
+   "category": "gov_id",
+   "input": "Personalausweisnummer L8X2R7T9 ist zu schützen.",
+   "output": "Personalausweisnummer L8X2R7T9 ist zu schützen.",
+   "leaks": [
+    "L8X2R7T9"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC080",
+   "category": "gov_id",
+   "input": "Die Gerätekennung lautet IMEI 490154203237518.",
+   "output": "Die Gerätekennung lautet IMEI 490154203237518.",
+   "leaks": [
+    "490154203237518"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "2-ausweis",
+   "category": "gov_id",
+   "input": "Personalausweisnummer L01X00T47, ausgestellt in Konstanz.",
+   "output": "Personalausweisnummer L01X00T47, ausgestellt in [CITY_1].",
+   "leaks": [
+    "L01X00T47"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "2-health",
+   "category": "health",
+   "input": "Herr Kaiser ist wegen einer mittelgradigen depressiven Episode (F32.1) krankgeschrieben.",
+   "output": "[PERSON_1] ist wegen einer mittelgradigen depressiven Episode (F32.1) krankgeschrieben.",
+   "leaks": [
+    "F32.1"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "2-kfz",
+   "category": "gov_id",
+   "input": "Das Auto mit dem Kennzeichen KN-AB 1234 steht falsch.",
+   "output": "Das Auto mit dem Kennzeichen KN-AB 1234 steht falsch.",
+   "leaks": [
+    "KN-AB 1234"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "2-matrikel",
+   "category": "gov_id",
+   "input": "Matrikelnummer 304512, Studiengang Autonome Systeme.",
+   "output": "[USERNAME_1] 304512, [USERNAME_2].",
+   "leaks": [
+    "304512"
+   ],
+   "fps": [
+    "Autonome Systeme"
+   ],
+   "error": ""
+  },
+  {
+   "id": "2-password",
+   "category": "password",
+   "input": "Mein Passwort fürs Moodle ist Sommer2024!Konstanz, bitte nicht weitergeben.",
+   "output": "Mein [USERNAME_1] fürs [USERNAME_2] ist Sommer2024![CITY_1], bitte nicht weitergeben.",
+   "leaks": [],
+   "fps": [
+    "Moodle"
+   ],
+   "error": ""
+  },
+  {
+   "id": "2-pin",
+   "category": "password",
+   "input": "Die PIN meiner EC-Karte ist 4711, die PUK 82736451.",
+   "output": "Die PIN meiner [USERNAME_1] ist [POSTAL_CODE_1], die PUK 82736451.",
+   "leaks": [
+    "82736451"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "ext-TC090",
+   "category": "mixed",
+   "input": "Für das Fahrzeug von Oskar Lang (Kennzeichen K-LM 2468) liegt Ticket INC-2026-0088 vor.",
+   "output": "Für das Fahrzeug von [PERSON_1] (Kennzeichen K-LM 2468) liegt Ticket INC-2026-0088 vor.",
+   "leaks": [
+    "K-LM 2468",
+    "INC-2026-0088"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "3-env",
+   "category": "config",
+   "input": "DB_HOST=db.intern DB_USER=app DB_PASSWORD=Tr0ub4dor&3 SMTP_PASSWORD=correcthorsebatterystaple DATABASE_URL=postgres://admin:S3cret!2024@db.intern:5432/app ",
+   "output": "DB_HOST=db.intern DB_USER=app DB_PASSWORD=[PASSWORD_1]&3 [PASSWORD_2]=[ACCESS_TOKEN_1] DATABASE_URL=[API_KEY_1]://admin:S3cret![EMAIL_1]:[PASSWORD_3]/[API_KEY_2] ",
+   "leaks": [],
+   "fps": [
+    "5432"
+   ],
+   "error": ""
+  },
+  {
+   "id": "3-json",
+   "category": "json",
+   "input": "{\"user\": {\"first_name\": \"Julia\", \"last_name\": \"Hartmann\", \"email\": \"julia.hartmann@gmx.de\", \"phone\": \"+49 171 2345678\", \"password\": \"Sommer2024!\", \"iban\": \"DE89370400440532013000\", \"last_login_ip\": \"10.4.2.17\"}}",
+   "output": "{\"user\": {\"first_name\": \"[PERSON_1]\", \"last_name\": \"Hartmann\", \"email\": \"[EMAIL_1]\", \"phone\": \"[PHONE_1]\", \"password\": \"[PASSWORD_1]\", \"iban\": \"[IBAN_1]\", \"last_login_ip\": \"[IP_ADDRESS_1]\"}}",
+   "leaks": [
+    "Hartmann"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "3-mail-thread",
+   "category": "email_thread",
+   "input": "From: Tobias Brenner <t.brenner@web.de> To: Julia Hartmann <julia.hartmann@gmx.de> Cc: lea.vogt@t-online.de Subject: Re: Wohnungsübergabe  Hallo Julia, passt Donnerstag? Schlüssel liegt bei Frau Vogt.  > Am 17.11.2026 schrieb Julia Hartmann: > Ich bin unter 0171 2345678 erreichbar.",
+   "output": "From: [PERSON_1] <[EMAIL_1]> To: [PERSON_2] <[EMAIL_2]> Cc: [EMAIL_3] Subject: Re: Wohnungsübergabe  Hallo Julia, passt [DATE_OF_BIRTH_1]? Schlüssel liegt bei [PERSON_3].  > Am [DATE_OF_BIRTH_2] schrieb [PERSON_2]: > Ich bin unter [PHONE_1] erreichbar.",
+   "leaks": [
+    "Julia"
+   ],
+   "fps": [
+    "Donnerstag"
+   ],
+   "error": ""
+  },
+  {
+   "id": "3-vcard",
+   "category": "vcard",
+   "input": "BEGIN:VCARD VERSION:3.0 N:Hartmann;Julia;;; FN:Julia Hartmann TEL;TYPE=CELL:+491712345678 EMAIL:julia.hartmann@gmx.de ADR;TYPE=HOME:;;Seestraße 14;Konstanz;;78464;Germany BDAY:1985-03-15 END:VCARD",
+   "output": "BEGIN:VCARD VERSION:3.0 N:Hartmann;Julia;;; FN:[PERSON_1] TEL;TYPE=CELL:[PHONE_1] EMAIL:[EMAIL_1] ADR;TYPE=HOME:;;Seestraße 14;Konstanz;;[POSTAL_CODE_1];Germany BDAY:1985-03-15 END:VCARD",
+   "leaks": [
+    "Hartmann",
+    "Julia",
+    "Seestraße 14"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "4-long-24k",
+   "category": "long_doc",
+   "input": "Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Protokoll geführt von Klara Neumann (kneumann@htwg-konstanz.de). Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Rückfragen bitte an Tobias Brenner unter 0171 2345678. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Die Kaution wird auf DE89 3704 0044 0532 0130 00 überwiesen. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Herr Mehmet Yilmaz hat sein Passwort Sommer2024! im Chat gepostet. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die neue Hilfskraft heißt Lea Vogt und wohnt in der Seestraße 14. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Das Protokoll wurde an julia.hartmann@gmx.de verschickt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten.",
+   "output": "Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Protokoll geführt von [PERSON_1] ([EMAIL_1]). Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Rückfragen bitte an [PERSON_2] unter [PHONE_1]. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Die Kaution wird auf [IBAN_1] überwiesen. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. [PERSON_3] hat sein Passwort Sommer2024! im Chat gepostet. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die neue Hilfskraft heißt [PERSON_4] und wohnt in der [ADDRESS_1]. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Das Protokoll wurde an [EMAIL_2] verschickt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten. Zum Budget gab es keine Einwände aus dem Gremium. Die Sitzung begann pünktlich mit einem Rückblick auf das letzte Semester. Anschließend wurde der Stand der Laborausstattung besprochen. Mehrere Punkte zur Raumplanung wurden auf die nächste Sitzung vertagt. Die Ergebnisse der Evaluation lagen im erwarteten Bereich. Es wurde vereinbart, die Unterlagen bis Ende des Monats zu überarbeiten.",
+   "leaks": [
+    "Sommer2024!"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "4-phone-spaced",
+   "category": "phone",
+   "input": "Die Nummer ist null eins sieben eins, zwei drei vier, fünf sechs sieben acht. Alternativ 0 1 5 1 - 9 8 7 6 5 4 3 2.",
+   "output": "Die Nummer ist null eins sieben eins, zwei drei vier, fünf sechs sieben acht. Alternativ 0 1 5 1 - 9 8 7 6 5 4 3 2.",
+   "leaks": [
+    "zwei drei vier, fünf sechs sieben acht",
+    "9 8 7 6 5 4 3 2"
+   ],
+   "fps": [],
+   "error": ""
+  },
+  {
+   "id": "4-typo",
+   "category": "person",
+   "input": "Tobias Brener (eigentlich Brenner) hat sich vertippt: tobias.brener@web.de",
+   "output": "[PERSON_1] (eigentlich Brenner) hat sich vertippt: [EMAIL_1]",
+   "leaks": [
+    "Brenner"
+   ],
+   "fps": [],
+   "error": ""
+  }
+ ]
+}
