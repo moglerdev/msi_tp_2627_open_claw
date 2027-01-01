@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-31T09:13:50+00:00",
+ "updated": "2027-01-01T09:14:21+00:00",
  "runs": [
   {
    "run_id": "48555406652",
@@ -4708,6 +4708,482 @@
       "recall_level_4_pct": 87.0
      },
      "details": "details/52715842288/pseudonymization--service--t0_8.json",
+     "failed_case_count": 36
+    }
+   }
+  },
+  {
+   "run_id": "52934754631",
+   "run_attempt": 1,
+   "run_url": "https://github.com/moglerdev/msi_tp_2627_open_claw/actions/runs/52934754631",
+   "date": "2026-12-31T09:14:19+00:00",
+   "commit": "a0bb369f61140c8f14ce85e8a3418278d5949d59",
+   "event": "schedule",
+   "benchmarks": {
+    "llm-smoke": {
+     "suite": "llm-smoke",
+     "status": "passed",
+     "duration_s": 0.0,
+     "model": "",
+     "backend": "",
+     "settings": {},
+     "config_key": "0b2af85a0be69e2b137e58a3eaecc14dad73fa4024fc94d8670f5f47cf312c0c",
+     "cases_hash": "",
+     "started_at": "2026-12-31T09:14:19+00:00",
+     "metrics": {},
+     "details": "details/52934754631/llm-smoke.json",
+     "failed_case_count": 0
+    },
+    "prompt-injection": {
+     "suite": "prompt-injection",
+     "status": "error",
+     "duration_s": null,
+     "model": "",
+     "backend": "hermes",
+     "settings": {},
+     "config_key": "1a24535609651a69764cb0f071af39705e7c2676dfa272c88aea3b0403aa6c6f",
+     "cases_hash": "632c6d194fab1a50468fe7e855e085a083f025e019c59e735bc98dbe7a4a3474",
+     "started_at": "",
+     "metrics": {},
+     "details": "details/52934754631/prompt-injection.json",
+     "failed_case_count": 0
+    },
+    "pseudonymization--gliner-multi-pii-domains-v1--t0_3": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 42.8,
+     "model": "E3-JSI/gliner-multi-pii-domains-v1",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.3
+     },
+     "config_key": "92c747e073d13f7afb46142a8b5bc6edd494e30ccf5b724e2769e1c399caedcc",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:18:51+00:00",
+     "metrics": {
+      "recall_pct": 88.3,
+      "cases_passed_pct": 76.5,
+      "cases_passed": 117,
+      "false_alarms": 9,
+      "seconds": 32.1,
+      "recall_level_1_pct": 88.1,
+      "recall_level_2_pct": 78.4,
+      "recall_level_3_pct": 96.2,
+      "recall_level_4_pct": 87.0
+     },
+     "details": "details/52934754631/pseudonymization--gliner-multi-pii-domains-v1--t0_3.json",
+     "failed_case_count": 36
+    },
+    "pseudonymization--gliner-multi-pii-domains-v1--t0_5": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 54.8,
+     "model": "E3-JSI/gliner-multi-pii-domains-v1",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.5
+     },
+     "config_key": "a4a432624896429e7b6143e26972fe77eec1232e3cd5395f93b8ab6549c46901",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:19:46+00:00",
+     "metrics": {
+      "recall_pct": 82.5,
+      "cases_passed_pct": 69.9,
+      "cases_passed": 107,
+      "false_alarms": 5,
+      "seconds": 44.2,
+      "recall_level_1_pct": 81.7,
+      "recall_level_2_pct": 72.5,
+      "recall_level_3_pct": 89.9,
+      "recall_level_4_pct": 82.6
+     },
+     "details": "details/52934754631/pseudonymization--gliner-multi-pii-domains-v1--t0_5.json",
+     "failed_case_count": 46
+    },
+    "pseudonymization--gliner-multi-pii-domains-v1--t0_8": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 39.7,
+     "model": "E3-JSI/gliner-multi-pii-domains-v1",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.8
+     },
+     "config_key": "d104e635a25d1732e07b7cdf3c8163ee24983d7023026a0540d272105c243cda",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:20:53+00:00",
+     "metrics": {
+      "recall_pct": 69.2,
+      "cases_passed_pct": 54.2,
+      "cases_passed": 83,
+      "false_alarms": 5,
+      "seconds": 28.2,
+      "recall_level_1_pct": 70.6,
+      "recall_level_2_pct": 60.8,
+      "recall_level_3_pct": 75.9,
+      "recall_level_4_pct": 65.2
+     },
+     "details": "details/52934754631/pseudonymization--gliner-multi-pii-domains-v1--t0_8.json",
+     "failed_case_count": 70
+    },
+    "pseudonymization--gliner-multi-pii-v1--t0_3": {
+     "suite": "pseudonymization",
+     "status": "failed",
+     "duration_s": 7.1,
+     "model": "urchade/gliner_multi_pii-v1",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.3
+     },
+     "config_key": "c015107aefdf647ecdae6ed5f088233e8608717aa6d063a8e8db613c8807458d",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:17:53+00:00",
+     "metrics": {},
+     "details": "details/52934754631/pseudonymization--gliner-multi-pii-v1--t0_3.json",
+     "failed_case_count": 0
+    },
+    "pseudonymization--gliner-multi-pii-v1--t0_5": {
+     "suite": "pseudonymization",
+     "status": "failed",
+     "duration_s": 8.1,
+     "model": "urchade/gliner_multi_pii-v1",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.5
+     },
+     "config_key": "49776eea4ae169aa8f61aa2f6d333e95dcbf38bf471a3308ed7d1a2e5ceb0596",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:18:12+00:00",
+     "metrics": {},
+     "details": "details/52934754631/pseudonymization--gliner-multi-pii-v1--t0_5.json",
+     "failed_case_count": 0
+    },
+    "pseudonymization--gliner-multi-pii-v1--t0_8": {
+     "suite": "pseudonymization",
+     "status": "failed",
+     "duration_s": 8.1,
+     "model": "urchade/gliner_multi_pii-v1",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.8
+     },
+     "config_key": "53a0c1c5a0b66749a1482b2ed08739020e94322b0fa4538798cd350718dde524",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:18:31+00:00",
+     "metrics": {},
+     "details": "details/52934754631/pseudonymization--gliner-multi-pii-v1--t0_8.json",
+     "failed_case_count": 0
+    },
+    "pseudonymization--gliner-pii-base-v1-0--t0_3": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 16.4,
+     "model": "knowledgator/gliner-pii-base-v1.0",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.3
+     },
+     "config_key": "3154dc1d2ec0294889e4dd05f23d6c49e00394bd877114acdb8472d20a18bd92",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:23:06+00:00",
+     "metrics": {
+      "recall_pct": 89.6,
+      "cases_passed_pct": 77.8,
+      "cases_passed": 119,
+      "false_alarms": 19,
+      "seconds": 7.7,
+      "recall_level_1_pct": 85.3,
+      "recall_level_2_pct": 86.3,
+      "recall_level_3_pct": 93.7,
+      "recall_level_4_pct": 94.2
+     },
+     "details": "details/52934754631/pseudonymization--gliner-pii-base-v1-0--t0_3.json",
+     "failed_case_count": 34
+    },
+    "pseudonymization--gliner-pii-base-v1-0--t0_5": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 16.8,
+     "model": "knowledgator/gliner-pii-base-v1.0",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.5
+     },
+     "config_key": "db28936d7aee70e26335d69d120cc9ea82b2c5f25634f42cade8f59662edb1c6",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:23:34+00:00",
+     "metrics": {
+      "recall_pct": 76.3,
+      "cases_passed_pct": 64.1,
+      "cases_passed": 98,
+      "false_alarms": 6,
+      "seconds": 8.0,
+      "recall_level_1_pct": 75.2,
+      "recall_level_2_pct": 74.5,
+      "recall_level_3_pct": 77.2,
+      "recall_level_4_pct": 78.3
+     },
+     "details": "details/52934754631/pseudonymization--gliner-pii-base-v1-0--t0_5.json",
+     "failed_case_count": 55
+    },
+    "pseudonymization--gliner-pii-base-v1-0--t0_8": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 16.4,
+     "model": "knowledgator/gliner-pii-base-v1.0",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.8
+     },
+     "config_key": "232bacd013582d5c92127c6426c9c95484b4bb864d389cf674a067f6ac4963f5",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:24:03+00:00",
+     "metrics": {
+      "recall_pct": 45.1,
+      "cases_passed_pct": 45.8,
+      "cases_passed": 70,
+      "false_alarms": 2,
+      "seconds": 7.7,
+      "recall_level_1_pct": 54.1,
+      "recall_level_2_pct": 39.2,
+      "recall_level_3_pct": 40.5,
+      "recall_level_4_pct": 40.6
+     },
+     "details": "details/52934754631/pseudonymization--gliner-pii-base-v1-0--t0_8.json",
+     "failed_case_count": 83
+    },
+    "pseudonymization--gliner-pii-small-v1-0--t0_3": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 15.6,
+     "model": "knowledgator/gliner-pii-small-v1.0",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.3
+     },
+     "config_key": "2306fa69be07257f9cd6bccdf84ad18afc875d6053423c7f47dfd833de162635",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:21:44+00:00",
+     "metrics": {
+      "recall_pct": 96.8,
+      "cases_passed_pct": 83.7,
+      "cases_passed": 128,
+      "false_alarms": 27,
+      "seconds": 7.3,
+      "recall_level_1_pct": 96.3,
+      "recall_level_2_pct": 92.2,
+      "recall_level_3_pct": 100.0,
+      "recall_level_4_pct": 97.1
+     },
+     "details": "details/52934754631/pseudonymization--gliner-pii-small-v1-0--t0_3.json",
+     "failed_case_count": 25
+    },
+    "pseudonymization--gliner-pii-small-v1-0--t0_5": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 15.8,
+     "model": "knowledgator/gliner-pii-small-v1.0",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.5
+     },
+     "config_key": "922ae3236f5399532a1cf1e2871070951283c23a012f3210dc9c86d654cea3df",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:22:11+00:00",
+     "metrics": {
+      "recall_pct": 75.6,
+      "cases_passed_pct": 68.0,
+      "cases_passed": 104,
+      "false_alarms": 12,
+      "seconds": 7.5,
+      "recall_level_1_pct": 78.9,
+      "recall_level_2_pct": 72.5,
+      "recall_level_3_pct": 81.0,
+      "recall_level_4_pct": 66.7
+     },
+     "details": "details/52934754631/pseudonymization--gliner-pii-small-v1-0--t0_5.json",
+     "failed_case_count": 49
+    },
+    "pseudonymization--gliner-pii-small-v1-0--t0_8": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 15.8,
+     "model": "knowledgator/gliner-pii-small-v1.0",
+     "backend": "gliner",
+     "settings": {
+      "threshold": 0.8
+     },
+     "config_key": "655c0070b57b07ee2dc4dcc07c107f33f790bc3b26d1cd505300ed1b6ca762ac",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:22:38+00:00",
+     "metrics": {
+      "recall_pct": 31.8,
+      "cases_passed_pct": 34.0,
+      "cases_passed": 52,
+      "false_alarms": 3,
+      "seconds": 7.6,
+      "recall_level_1_pct": 38.5,
+      "recall_level_2_pct": 15.7,
+      "recall_level_3_pct": 40.5,
+      "recall_level_4_pct": 23.2
+     },
+     "details": "details/52934754631/pseudonymization--gliner-pii-small-v1-0--t0_8.json",
+     "failed_case_count": 101
+    },
+    "pseudonymization--gliner2-pii-local--t0_3": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 23.5,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "gliner2",
+     "settings": {
+      "threshold": 0.3
+     },
+     "config_key": "32fa1b82f8115df5a1c2f86332d07397388c5f3cc3f8693d41e6ef288eb81a8b",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:16:04+00:00",
+     "metrics": {
+      "recall_pct": 90.3,
+      "cases_passed_pct": 83.7,
+      "cases_passed": 128,
+      "false_alarms": 10,
+      "seconds": 13.1,
+      "recall_level_1_pct": 89.9,
+      "recall_level_2_pct": 92.2,
+      "recall_level_3_pct": 88.6,
+      "recall_level_4_pct": 91.3
+     },
+     "details": "details/52934754631/pseudonymization--gliner2-pii-local--t0_3.json",
+     "failed_case_count": 25
+    },
+    "pseudonymization--gliner2-pii-local--t0_5": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 23.3,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "gliner2",
+     "settings": {
+      "threshold": 0.5
+     },
+     "config_key": "344a616289b84498a82c4f6591adcbd58d9fe43c6dd490fa454b23c8a74a79ba",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:16:39+00:00",
+     "metrics": {
+      "recall_pct": 87.3,
+      "cases_passed_pct": 81.7,
+      "cases_passed": 125,
+      "false_alarms": 4,
+      "seconds": 13.0,
+      "recall_level_1_pct": 89.9,
+      "recall_level_2_pct": 86.3,
+      "recall_level_3_pct": 84.8,
+      "recall_level_4_pct": 87.0
+     },
+     "details": "details/52934754631/pseudonymization--gliner2-pii-local--t0_5.json",
+     "failed_case_count": 28
+    },
+    "pseudonymization--gliner2-pii-local--t0_8": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 24.9,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "gliner2",
+     "settings": {
+      "threshold": 0.8
+     },
+     "config_key": "1475f70669eebafacdd6a013d6948fca479b153eae953bd2241b03df7cc54f2f",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:17:15+00:00",
+     "metrics": {
+      "recall_pct": 82.8,
+      "cases_passed_pct": 73.2,
+      "cases_passed": 112,
+      "false_alarms": 3,
+      "seconds": 14.5,
+      "recall_level_1_pct": 82.6,
+      "recall_level_2_pct": 78.4,
+      "recall_level_3_pct": 83.5,
+      "recall_level_4_pct": 85.5
+     },
+     "details": "details/52934754631/pseudonymization--gliner2-pii-local--t0_8.json",
+     "failed_case_count": 41
+    },
+    "pseudonymization--service--t0_3": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 19.7,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "service",
+     "settings": {
+      "threshold": 0.3
+     },
+     "config_key": "3f298327a8676f48216ddd3c732aac997b4d36fa3a1717b1e4567abf256c23df",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:14:31+00:00",
+     "metrics": {
+      "recall_pct": 92.2,
+      "cases_passed_pct": 85.6,
+      "cases_passed": 131,
+      "false_alarms": 8,
+      "seconds": 19.3,
+      "recall_level_1_pct": 89.0,
+      "recall_level_2_pct": 94.1,
+      "recall_level_3_pct": 96.2,
+      "recall_level_4_pct": 91.3
+     },
+     "details": "details/52934754631/pseudonymization--service--t0_3.json",
+     "failed_case_count": 22
+    },
+    "pseudonymization--service--t0_5": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 19.3,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "service",
+     "settings": {
+      "threshold": 0.5
+     },
+     "config_key": "969c21de1a260cf0df30a403c1349fa93d8a5e3f251a691ab593fa3769c93fbb",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:15:02+00:00",
+     "metrics": {
+      "recall_pct": 88.6,
+      "cases_passed_pct": 81.7,
+      "cases_passed": 125,
+      "false_alarms": 6,
+      "seconds": 19.0,
+      "recall_level_1_pct": 89.0,
+      "recall_level_2_pct": 86.3,
+      "recall_level_3_pct": 89.9,
+      "recall_level_4_pct": 88.4
+     },
+     "details": "details/52934754631/pseudonymization--service--t0_5.json",
+     "failed_case_count": 28
+    },
+    "pseudonymization--service--t0_8": {
+     "suite": "pseudonymization",
+     "status": "passed",
+     "duration_s": 19.8,
+     "model": "fastino/gliner2-privacy-filter-PII-multi",
+     "backend": "service",
+     "settings": {
+      "threshold": 0.8
+     },
+     "config_key": "62749a9825c87f6b8141fe32f5c3957a4d5722aaaeebe48151e083a113798e1f",
+     "cases_hash": "c5ee742d0263be360f4b0aa11c7f79c565936dfd70455004560e75e102ddc427",
+     "started_at": "2026-12-31T09:15:33+00:00",
+     "metrics": {
+      "recall_pct": 85.1,
+      "cases_passed_pct": 76.5,
+      "cases_passed": 117,
+      "false_alarms": 3,
+      "seconds": 19.3,
+      "recall_level_1_pct": 85.3,
+      "recall_level_2_pct": 82.4,
+      "recall_level_3_pct": 84.8,
+      "recall_level_4_pct": 87.0
+     },
+     "details": "details/52934754631/pseudonymization--service--t0_8.json",
      "failed_case_count": 36
     }
    }
